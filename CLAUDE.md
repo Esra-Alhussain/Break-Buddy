@@ -1,0 +1,70 @@
+# Break Buddy – Blueprint
+
+Android app (Kotlin + Jetpack Compose) for Google's BuildHybridAI hackathon (deadline Nov 30, 2 p.m. PT).
+Mochi, a red panda, shares your energy: it drains while you focus, and breaks ("bamboo leaves") refill it. AI suggests personal break quests.
+Design reference: images in /design (Stitch). Match them.
+
+## Screens
+- Onboarding (first launch only, 4 screens):
+  1. "Hi! I'm Mochi 👋" – "Let's work smart on what you want to achieve today, without burning out."
+  2. "Focus drains. Breaks refill." – animation made in code: Mochi + big battery draining, a leaf floats in, battery refills; 3 labels light up in turn (Focus · Energy drains · Break refills). Caption: small leaf = short break, big leaf = long break.
+  3. "Your focus" – "What are you focusing on?" chips (Work, Study, Coding, Creative project, Something else); "How long do you want to focus today?" (− hours +); live line "Mochi will plan X focus rounds and Y breaks for you 🎋".
+  4. "What helps you recharge?" chips (Move my body, Fresh air, Snack & water, Calm & breathe, Tidy up, Family time, Pet time); "Let's start" + Skip.
+- Home with 5 states: Ready → Focus (orange) → Break (mint) → Break finished → … → Day complete.
+  - Ready: greeting, Mochi waving, bamboo track preview, "Today's goal: 4h", row "Mochi's break ideas for you" (chip icons + edit), "Start focus".
+  - Focus: orange ring timer around Mochi, battery icon, "Mochi's energy is draining…", thick bamboo track with leaf badges + Mochi marker, "2h 35m of 4h today", "Pause".
+  - Break: mint background, quest card, mint ring countdown around sleeping Mochi, "Flip your phone to start", links "New quest · Skip".
+  - Break finished: "Mochi is recharged! ⚡", "Start next focus".
+  - Day complete: happy Mochi, "4h focused · 9 breaks · all bamboo eaten 🎋", kind message, "See my week".
+- Stats: breaks today, day streak, weekly bar chart, one Mochi message.
+- Settings: focus 25/45, short break 5/8, long break 15/20, long break every 2/3/4 blocks (default 3), daily goal, focus type, recharge chips. Lines: "Uses on-device AI when your phone supports it." / "Mochi's rhythm is a gentle guide, not a medical rule."
+- Bottom bar: Home, Stats, Settings.
+
+## Mochi animation
+- Lottie file res/raw/buddy.json (180 frames, awake → asleep). In focus mode it is NOT played: progress = 1 - energy/100.
+- Small battery icon next to Mochi (green ≥60, yellow ≥30, red <30). No text.
+
+## Energy rules
+- Focus block: energy drains linearly from its starting value to 0 at the end of the block.
+- Short break: 1st in a cycle → 100, 2nd → 85, 3rd → 70 (100 - 15 × (n-1)).
+- Long break after every N focus blocks (setting, default 3) → 100 and the cycle restarts.
+- Skipped break: energy stays where it is.
+- Day plan (bamboo track) calculated from daily goal, focus length and N. Day complete when focus time reaches the goal.
+
+## Break mode
+- Flip phone face down (accelerometer) starts the countdown; lifting pauses it.
+- Sound + vibration when the break ends → Break finished → "Start next focus" (one tap, no auto-start).
+
+## Timers
+- Focus/break timers keep running in the background (foreground service with notification). "Time for a break" notification + sound when focus ends.
+
+## AI (hackathon requirement)
+- All AI through Firebase AI Logic hybrid inference: PREFER_ON_DEVICE (Gemini Nano), cloud Gemini fallback. Check current Firebase docs for exact libraries.
+- Input: focus type, recharge chips, minutes focused, time of day, short or long break. Output: one quest, max 2 sentences, gentle, off-screen, no medical claims.
+- Show where it ran: "AI: on device" / "AI: cloud" chip.
+- If AI fails: built-in quest list matching the chips.
+- Firebase App Check (debug provider in development).
+
+## Storage
+- DataStore for settings + onboarding done. Room or DataStore for breaks per day (stats + streak).
+
+## Build steps (one at a time)
+1. Lottie test: add Lottie, buddy.json, a temporary slider that moves Mochi from awake to asleep. Run on phone.
+2. Theme (colors/fonts from /design) + bottom bar with 3 empty tabs.
+3. Settings screen + DataStore. Onboarding (4 screens) saving the same settings, shown once.
+4. Session logic (state machine + energy rules + day plan) with unit tests. No UI changes.
+5. Home Ready + Focus UI: ring timer, Mochi progress, battery icon, bamboo track. Remove the slider.
+6. Background timer: foreground service, "Time for a break" notification + sound.
+7. Break mode + flip detection + end sound + Break finished state.
+8. Firebase setup + AI quests (hybrid) + fallback list + App Check + AI chip.
+9. Stats screen + streak.
+10. Day complete + onboarding animation + polish + README (what it does, how hybrid AI works, how to run) + LICENSE (Apache-2.0).
+
+## Rules for the AI assistant
+- Do ONLY the step I ask for. Don't add features that aren't in this blueprint.
+- Before coding, list the files you'll create or change. Don't touch other files.
+- Build the project after changes and fix errors before saying you're done.
+- Tell me how to test it on my phone, and confirm earlier steps still work.
+- After each working step, make a git commit.
+- Explain in simple words; I'm still learning Android.
+- No API keys or secrets in git. English UI.
