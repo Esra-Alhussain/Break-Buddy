@@ -225,14 +225,25 @@ const STEPS = [
     tip: "The screen never decides anything. Every quarter second it asks the brain \"what time is it now, and what's Mochi's energy?\" and just draws the answer."
   },
   {
-    short: "Background timer", title: "Background timer + notification", status: "next",
-    what: "The timer keeps counting even when you leave the app, and your phone says \"Time for a break\" with a sound when focus ends.",
-    why: "You'll put the phone down while you work. The timer can't stop just because the app is closed.",
-    layers: ["Counter"],
-    preview: phone(`<div class="t" style="color:#fff;font-size:26px">14:32</div><div class="notif"><b>Focus Buddy</b><br>Time for a break 🎋</div>`, { bg: "#3B3934" })
+    short: "Background timer", title: "Background timer + notification", status: "done", tested: false,
+    what: "The timer keeps counting when you leave the app, with a countdown notification. \"Time for a break\" rings when focus ends. The timer pauses when the screen turns off, and after 10+ minutes off Mochi asks \"Still working?\".",
+    why: "You'll put the phone down while you work. The timer can't stop just because the app is closed, and it shouldn't count time you weren't there.",
+    layers: ["Counter", "Brain", "Screens"],
+    before: phone(`<div class="t" style="color:#fff;font-size:26px">14:32</div><div class="s" style="color:#ccc">Leave the app → timer stops.<br>Rotate → session restarts.</div>`, { bg: "#3B3934" }),
+    after: phone(`<div class="t" style="color:#fff;font-size:26px">14:32</div><div class="notif"><b>🍃 Focus round 2 of 10</b><br>Mochi's energy is draining… 18:39</div><div class="notif"><b>Time for a break 🍃</b><br>Mochi is sleepy. Take your 5-min break.</div>`, { bg: "#3B3934" }),
+    files: [
+      ["timer/SessionController.kt", "Holds today's session for the whole app (screen + background), plus the screen-off auto-pause and the \"Still working?\" rule.", "new"],
+      ["timer/TimerService.kt", "The background helper: ticks every second, listens for screen off/on, stops itself when no timer is running.", "new"],
+      ["timer/Notifications.kt", "The quiet countdown notification and the loud \"Time for a break\" alert. Tapping either opens the app.", "new"],
+      ["res/drawable/ic_stat_leaf.xml", "Small white leaf for the notification bar.", "new"],
+      ["AndroidManifest.xml", "Permissions for notifications and the background service, and the service itself."],
+      ["ui/BreakBuddyApp.kt", "Uses the shared controller, asks once for notification permission, and shows \"Welcome back! Still working?\"."],
+      ["test/…/SessionControllerTest.kt", "5 checks: auto-pause, resume, nudge Yes / No, alert only once.", "new"]
+    ],
+    tip: "A foreground service is a deal with Android: \"let my app keep running, and I'll show a notification so the user always knows\". That notification is the countdown you see."
   },
   {
-    short: "Break mode", title: "Break mode + flip your phone", status: "later",
+    short: "Break mode", title: "Break mode + flip your phone", status: "next",
     what: "A mint break screen with a quest card. Flip your phone face down to start the countdown; a sound and vibration tell you when it's over.",
     why: "Flipping the phone helps you really step away from the screen.",
     layers: ["Screens", "Brain", "Counter"],

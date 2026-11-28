@@ -1,5 +1,10 @@
 package com.example.breakbuddy.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,12 +18,15 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,15 +35,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
-import com.example.breakbuddy.session.DayPlan
 import com.example.breakbuddy.session.Session
-import com.example.breakbuddy.session.SessionState
+import com.example.breakbuddy.timer.SessionController
+import com.example.breakbuddy.timer.TimerService
+import androidx.core.content.ContextCompat
 import com.example.breakbuddy.ui.home.HomeScreen
 import kotlinx.coroutines.delay
 import com.example.breakbuddy.R
@@ -60,26 +70,50 @@ fun BreakBuddyApp(settings: UserSettings, onSettingsChange: (UserSettings) -> Un
     // Which tab is open. "Saveable" = it survives rotating the phone.
     var currentTab by rememberSaveable { mutableStateOf(Tab.Home) }
 
-    // Today's session lives here, so it keeps going when you switch tabs.
-    // (Step 6 moves it into a background service, so it also survives closing the app.)
-    var session by remember { mutableStateOf(Session(DayPlan.from(settings))) }
+    // Today's session lives in SessionController (shared with the background TimerService),
+    // so it keeps going when you switch tabs, rotate the phone or leave the app.
+    val context = LocalContext.current
+    val session by SessionController.session.collectAsState()
+    val nudge by SessionController.nudge.collectAsState()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
-    // Every quarter second: read the clock and let the session move on if a timer finished.
+    // Every quarter second: read the clock so the timer and Mochi move on screen.
     LaunchedEffect(Unit) {
         while (true) {
             now = System.currentTimeMillis()
-            session = session.update(now)
+            SessionController.tick(now)
             delay(250)
         }
     }
     // Settings changed before starting? Make a fresh plan with the new numbers.
-    LaunchedEffect(settings) {
-        if (session.state == SessionState.Ready) session = Session(DayPlan.from(settings))
+    LaunchedEffect(settings) { SessionController.usePlan(settings) }
+
+    // Android 13+: ask once if we may show notifications (timer + "Time for a break").
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
+
     fun act(change: Session.(Long) -> Session) {
         now = System.currentTimeMillis()
-        session = session.change(now)
+        SessionController.act(now, change)
+        if (SessionController.isActive) TimerService.start(context) // keep counting in the background
+    }
+
+    if (nudge) {
+        AlertDialog(
+            onDismissRequest = {}, // must pick Yes or No
+            title = { Text("Welcome back!") },
+            text = { Text("Still working?") },
+            confirmButton = {
+                TextButton(onClick = { SessionController.answerNudge(true, System.currentTimeMillis()) }) { Text("Yes") }
+            },
+            dismissButton = {
+                TextButton(onClick = { SessionController.answerNudge(false, System.currentTimeMillis()) }) { Text("No") }
+            }
+        )
     }
 
     Scaffold(
