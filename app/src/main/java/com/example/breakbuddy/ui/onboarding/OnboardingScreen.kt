@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -57,6 +58,7 @@ import com.example.breakbuddy.ui.components.HoursStepper
 import com.example.breakbuddy.ui.components.IconChip
 import com.example.breakbuddy.ui.components.ShortTextField
 import com.example.breakbuddy.ui.components.icon
+import com.example.breakbuddy.ui.theme.AccentOrange
 import com.example.breakbuddy.ui.theme.BreakBuddyTheme
 import com.example.breakbuddy.ui.theme.MintSoft
 
@@ -172,8 +174,21 @@ fun OnboardingScreen(onFinish: (UserSettings) -> Unit) {
 
 @Composable
 private fun ColumnScope.WelcomePage() {
-    Title("Hi! I'm Mochi 👋")
-    Mochi(progress = 0f, modifier = Modifier.align(Alignment.CenterHorizontally))
+    // Title + orange subtitle + Mochi grouped tightly, so there's no big gap above Mochi.
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Title("Hi! I'm Mochi 👋", minLines = 1)
+        Text(
+            "I'm your Focus Buddy!",
+            style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+            color = AccentOrange,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+        )
+        Mochi(progress = 0f, modifier = Modifier.padding(top = 8.dp))
+    }
     Text(
         "Let's work smart on what you want to achieve today, without burning out.",
         style = MaterialTheme.typography.bodyLarge,
@@ -319,13 +334,13 @@ private fun RechargePage(
 // ---------- small building blocks ----------
 
 @Composable
-private fun Title(text: String) {
+private fun Title(text: String, minLines: Int = 2) {
     Text(
         text,
         style = MaterialTheme.typography.displayMedium,
         textAlign = TextAlign.Center,
-        // Always 2 lines tall, so whatever comes below starts at the same height on every page.
-        minLines = 2,
+        // Usually 2 lines tall, so whatever comes below starts at the same height on every page.
+        minLines = minLines,
         modifier = Modifier.fillMaxWidth()
     )
 }
