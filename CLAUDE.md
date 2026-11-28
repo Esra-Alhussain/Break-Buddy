@@ -1,4 +1,7 @@
-# Break Buddy – Blueprint
+# Focus Buddy – Blueprint
+
+App name: **Focus Buddy** (renamed from Break Buddy). Mochi the red panda stays the mascot.
+Rename the app name and title texts to "Focus Buddy" (code package names can stay as they are).
 
 Android app (Kotlin + Jetpack Compose) for Google's BuildHybridAI hackathon (deadline Nov 30, 2 p.m. PT).
 Mochi, a red panda, shares your energy: it drains while you focus, and breaks ("bamboo leaves") refill it. AI suggests personal break quests.
@@ -55,10 +58,15 @@ Design reference: images in /design (Stitch). Match them.
 4. Session logic (state machine + energy rules + day plan) with unit tests. No UI changes.
 5. Home Ready + Focus UI: ring timer, Mochi progress, battery icon, bamboo track. Remove the slider.
 6. Background timer: foreground service, "Time for a break" notification + sound.
+   - Auto-pause: the focus timer pauses when the screen turns off and continues when it turns back on.
+   - Nudge: if the screen was off for 10+ minutes, show "Welcome back! Still working?" with Yes (continue) and No (stop the session).
 7. Break mode + flip detection + end sound + Break finished state.
 8. Firebase setup + AI quests (hybrid) + fallback list + App Check + AI chip.
 9. Stats screen + streak.
 10. Day complete + onboarding animation + polish + README (what it does, how hybrid AI works, how to run) + LICENSE (Apache-2.0).
+
+## Later (not for the hackathon build)
+- App tracking: the user picks their work apps; focus time counts only while those apps are open (uses Usage access).
 
 ## Rules for the AI assistant
 - Do ONLY the step I ask for. Don't add features that aren't in this blueprint.
