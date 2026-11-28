@@ -6,6 +6,7 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.SystemClock
+import android.util.Log
 import kotlin.math.abs
 
 /**
@@ -25,6 +26,7 @@ class FlipDetector(context: Context, private val onChange: (faceDown: Boolean) -
     val isAvailable: Boolean get() = accelerometer != null
 
     fun start() {
+        Log.d("FlipDetector", if (accelerometer != null) "listening for flips" else "no motion sensor on this phone")
         accelerometer?.let { sensors?.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL) }
     }
 
@@ -49,6 +51,7 @@ class FlipDetector(context: Context, private val onChange: (faceDown: Boolean) -
             return
         }
         if (position != reported && now - candidateSince >= 500) {
+            Log.d("FlipDetector", if (position) "face down" else "picked up")
             reported = position
             onChange(position)
         }

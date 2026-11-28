@@ -79,8 +79,9 @@ class TimerService : Service() {
     }
     private var listeningForFlip = false
 
-    // While the break countdown runs (phone face down, screen usually off), keep the CPU awake
-    // so the "Mochi is recharged" sound comes on time. Only for the break's length.
+    // During the whole break (phone face down, screen usually off), keep the CPU awake so
+    // flips are noticed and the "Mochi is recharged" sound comes on time.
+    // Safety limit: the break time left + 15 minutes, then it lets go by itself.
     private val wakeLock by lazy {
         getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "FocusBuddy:break")
@@ -96,8 +97,8 @@ class TimerService : Service() {
             flipDetector.stop()
             listeningForFlip = false
         }
-        if (brk != null && brk.timer.isRunning) {
-            if (!wakeLock.isHeld) wakeLock.acquire(brk.timer.durationMs + 60_000L) // auto-releases as a safety net
+        if (brk != null) {
+            if (!wakeLock.isHeld) wakeLock.acquire(brk.timer.remaining(System.currentTimeMillis()) + 15 * 60_000L)
         } else if (wakeLock.isHeld) {
             wakeLock.release()
         }
