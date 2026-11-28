@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -11,7 +12,7 @@ android {
 
     defaultConfig {
         applicationId = "com.example.breakbuddy"
-        minSdk = 25
+        minSdk = 26 // on-device AI (firebase-ai-ondevice) needs Android 8+
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
@@ -47,6 +48,12 @@ dependencies {
     implementation(libs.lottie.compose)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.compose.material.icons.extended)
+    // Firebase AI Logic: cloud Gemini + on-device Gemini Nano (hybrid)
+    implementation(libs.firebase.ai)
+    implementation(libs.firebase.ai.ondevice)
+    // App Check: debug provider while developing, Play Integrity in release builds
+    debugImplementation(libs.firebase.appcheck.debug)
+    releaseImplementation(libs.firebase.appcheck.playintegrity)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

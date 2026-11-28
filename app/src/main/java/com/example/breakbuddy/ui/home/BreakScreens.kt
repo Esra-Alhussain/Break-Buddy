@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.breakbuddy.ai.AiSource
 import com.example.breakbuddy.session.Energy
 import com.example.breakbuddy.session.Session
 import com.example.breakbuddy.session.SessionState
@@ -58,6 +59,7 @@ fun BreakScreen(
     ideas: List<BreakIdea>,
     quest: Quest?,
     questLocked: Boolean,
+    questLoading: Boolean,
     doneToday: Map<String, Int>,
     onNewQuest: () -> Unit,
     onPickIdea: (String?) -> Unit,
@@ -90,6 +92,7 @@ fun BreakScreen(
                 quest = quest,
                 icon = ideas.find { it.id == quest?.ideaId }?.icon ?: Icons.Filled.Eco,
                 locked = questLocked,
+                loading = questLoading,
                 onNewQuest = onNewQuest,
                 onPickMyOwn = { showPicker = !showPicker },
                 pickerOpen = showPicker
@@ -140,6 +143,7 @@ private fun QuestCard(
     quest: Quest?,
     icon: ImageVector,
     locked: Boolean,
+    loading: Boolean,
     onNewQuest: () -> Unit,
     onPickMyOwn: () -> Unit,
     pickerOpen: Boolean
@@ -154,15 +158,21 @@ private fun QuestCard(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text(
-            if (quest?.picked == true) "Your pick" else "Your quest",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.secondary
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                if (quest?.picked == true) "Your pick" else "Your quest",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.secondary
+            )
+            // Where the quest came from: "AI: on device" / "AI: cloud" / "Built-in idea"
+            if (!loading && quest?.source != null) SourceChip(quest.source)
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                quest?.text ?: "…",
+                if (loading || quest == null) "Mochi is thinking…" else quest.text,
                 style = MaterialTheme.typography.titleMedium,
+                color = if (loading || quest == null) MaterialTheme.colorScheme.onSurfaceVariant
+                else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
             Box(Modifier.size(40.dp).clip(CircleShape).background(MintSoft), contentAlignment = Alignment.Center) {
@@ -177,12 +187,31 @@ private fun QuestCard(
             )
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SmallTextButton("🔄 New quest", onNewQuest)
+                SmallTextButton("🔄 New quest") { if (!loading) onNewQuest() }
                 Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 SmallTextButton(if (pickerOpen) "Hide my ideas" else "Pick my own", onPickMyOwn)
             }
         }
     }
+}
+
+/** Small chip showing where the AI ran (hackathon requirement). */
+@Composable
+private fun SourceChip(source: AiSource) {
+    val text = when (source) {
+        AiSource.OnDevice -> "AI: on device"
+        AiSource.Cloud -> "AI: cloud"
+        AiSource.BuiltIn -> "Built-in idea"
+    }
+    Text(
+        text,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(MintSoft)
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+    )
 }
 
 /** "Mochi is recharged! ⚡" with the quest's "Done ✓" and a small celebration. No auto-start. */

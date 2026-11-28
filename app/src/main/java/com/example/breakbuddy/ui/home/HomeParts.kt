@@ -2,6 +2,10 @@ package com.example.breakbuddy.ui.home
 
 import android.content.pm.ApplicationInfo
 import android.widget.Toast
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -14,6 +18,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -87,6 +93,7 @@ fun FocusRing(
     modifier: Modifier = Modifier,
     color: Color = AccentOrange, // mint for breaks
     trackColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    bubble: String? = null, // Mochi's speech bubble (top-left of the ring)
     content: @Composable () -> Unit
 ) {
     Box(modifier = modifier.size(RING_SIZE), contentAlignment = Alignment.Center) {
@@ -102,6 +109,7 @@ fun FocusRing(
         }
         content()
         BatteryIcon(energy, Modifier.align(Alignment.TopEnd))
+        if (bubble != null) SpeechBubble(bubble, Modifier.align(Alignment.TopStart))
     }
 }
 
@@ -278,5 +286,33 @@ fun Modifier.debugSkipToEnd(): Modifier {
             SessionController.debugSkipToEnd(System.currentTimeMillis())
             Toast.makeText(context, "Debug: jumped to the last 5 seconds", Toast.LENGTH_SHORT).show()
         })
+    }
+}
+
+/** White speech bubble with a small tail pointing down-right toward Mochi. Text fades when it changes. */
+@Composable
+fun SpeechBubble(text: String, modifier: Modifier = Modifier) {
+    val bubbleColor = MaterialTheme.colorScheme.surfaceContainerLowest
+    AnimatedContent(targetState = text, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "bubble", modifier = modifier) { line ->
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                line,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .widthIn(max = 150.dp)
+                    .shadow(3.dp, RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(bubbleColor)
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            )
+            // tail
+            Canvas(Modifier.padding(end = 18.dp).size(width = 14.dp, height = 8.dp)) {
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(0f, 0f); lineTo(size.width, 0f); lineTo(size.width * 0.8f, size.height); close()
+                }
+                drawPath(path, bubbleColor)
+            }
+        }
     }
 }

@@ -1,0 +1,126 @@
+package com.example.breakbuddy.ai
+
+import android.util.Log
+import com.google.firebase.Firebase
+import com.google.firebase.ai.InferenceMode
+import com.google.firebase.ai.InferenceSource
+import com.google.firebase.ai.OnDeviceConfig
+import com.google.firebase.ai.ai
+import com.google.firebase.ai.ondevice.FirebaseAIOnDevice
+import com.google.firebase.ai.ondevice.OnDeviceModelStatus
+import com.google.firebase.ai.type.GenerativeBackend
+import com.google.firebase.ai.type.PublicPreviewAPI
+import com.google.firebase.ai.type.generationConfig
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
+import java.util.Calendar
+
+/**
+ * All AI in the app, through Firebase AI Logic hybrid inference:
+ * PREFER_ON_DEVICE = Gemini Nano on the phone when it can, cloud Gemini otherwise.
+ * Every function always returns something: if the AI fails, a built-in text.
+ */
+@OptIn(PublicPreviewAPI::class) // on-device inference is an experimental Firebase feature
+object MochiAi {
+    private const val TAG = "MochiAi"
+    private const val CLOUD_MODEL = "gemini-3.5-flash-lite" // fast + cheap, good for short texts
+    private const val TIMEOUT_MS = 12_000L
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    private val model by lazy {
+        Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
+            modelName = CLOUD_MODEL,
+            generationConfig = generationConfig {
+                maxOutputTokens = 100
+                temperature = 0.9f
+            },
+            onDeviceConfig = OnDeviceConfig(mode = InferenceMode.PREFER_ON_DEVICE, maxOutputTokens = 100, temperature = 0.9f)
+        )
+    }
+
+    /** At app start: if the phone can run Gemini Nano but hasn't downloaded it yet, start the download. */
+    fun prepareOnDeviceModel() {
+        scope.launch {
+            try {
+                val status = FirebaseAIOnDevice.checkStatus()
+                Log.i(TAG, "On-device model status: $status")
+                if (status == OnDeviceModelStatus.DOWNLOADABLE) {
+                    FirebaseAIOnDevice.download().collect { Log.i(TAG, "Download: $it") }
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "On-device model check failed (cloud will be used)", e)
+            }
+        }
+    }
+
+    /** One break quest built around one of the user's ideas. Max 2 short sentences. */
+    suspend fun quest(
+        focus: String,
+        ideaId: String?,
+        ideaName: String?,
+        ideaExample: String?,
+        minutesFocusedToday: Int,
+        breakMinutes: Int,
+        longBreak: Boolean
+    ): AiText {
+        val idea = if (ideaName != null) "$ideaName (for example: ${ideaExample ?: ideaName})" else "anything relaxing"
+        val prompt = """
+            You are Mochi, a gentle red panda in a focus app.
+            Suggest ONE activity for a ${breakMinutes}-minute ${if (longBreak) "long " else ""}break.
+            Build it around this idea: $idea.
+            The user is focusing on: $focus. They focused $minutesFocusedToday minutes today. It is ${timeOfDay()}.
+            Rules: at most 2 short sentences. Kind and simple. Away from screens. No medical or health claims. No emojis.
+            Reply with only the activity.
+        """.trimIndent()
+        return ask(prompt, maxChars = 160) ?: AiText(BuiltInText.quest(ideaId, ideaName), AiSource.BuiltIn)
+    }
+
+    /** One short line for Mochi's speech bubble on Home. */
+    suspend fun line(moment: MochiMoment, focus: String, minutesFocused: Int, goalMinutes: Int): AiText {
+        val momentText = when (moment) {
+            MochiMoment.Starting -> "the user is about to start focusing"
+            MochiMoment.MidFocus -> "the user is in the middle of a focus round"
+            MochiMoment.BackFromBreak -> "the user just came back from a break"
+            MochiMoment.NearGoal -> "the user is close to today's goal"
+        }
+        val prompt = """
+            You are Mochi, a warm red panda buddy in a focus app.
+            Write ONE short sentence (at most 10 words) to the user. Moment: $momentText.
+            It is ${timeOfDay()}. They are focusing on: $focus. Progress: $minutesFocused of $goalMinutes minutes today.
+            Rules: friendly and encouraging, no medical or health claims, no hashtags, at most one emoji.
+            Reply with only the sentence.
+        """.trimIndent()
+        return ask(prompt, maxChars = 70) ?: AiText(BuiltInText.line(moment), AiSource.BuiltIn)
+    }
+
+    /** Asks the hybrid model. Returns null if it fails, times out, or gives nothing usable. */
+    private suspend fun ask(prompt: String, maxChars: Int): AiText? = try {
+        withTimeout(TIMEOUT_MS) {
+            val response = model.generateContent(prompt)
+            val text = cleanAiText(response.text, maxChars) ?: return@withTimeout null
+            val source = if (response.inferenceSource == InferenceSource.ON_DEVICE) AiSource.OnDevice else AiSource.Cloud
+            Log.i(TAG, "AI ($source): $text")
+            AiText(text, source)
+        }
+    } catch (e: TimeoutCancellationException) {
+        Log.w(TAG, "AI timed out, using built-in text")
+        null
+    } catch (e: CancellationException) {
+        throw e // the screen went away; stop quietly
+    } catch (e: Exception) {
+        Log.w(TAG, "AI failed, using built-in text", e)
+        null
+    }
+
+    private fun timeOfDay(): String = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
+        in 5..11 -> "morning"
+        in 12..17 -> "afternoon"
+        else -> "evening"
+    }
+}

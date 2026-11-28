@@ -263,11 +263,23 @@ const STEPS = [
     tip: "The accelerometer feels gravity. Face down, gravity pulls \"out of the back of the screen\", so the z value is about −9.8. That's how the phone knows it's flipped."
   },
   {
-    short: "AI quests", title: "AI break quests (hybrid)", status: "next",
-    what: "Gemini suggests a personal break quest. It runs on your phone when it can (Gemini Nano) and uses the cloud if not. A chip shows where it ran.",
-    why: "This is the hackathon's main requirement: hybrid AI that prefers the device.",
+    short: "AI quests", title: "AI break quests + Mochi talks (hybrid)", status: "done", testNote: "waiting for Firebase setup + phone test",
+    what: "At each break, AI writes a quest around one of your break ideas, and Mochi says a short line on Home. Both run on your phone first (Gemini Nano) and use the cloud (Gemini) as backup. A chip shows where it ran. If AI fails, built-in texts take over.",
+    why: "This is the hackathon's main requirement: hybrid AI that prefers the device, and never leaves you without a quest.",
     layers: ["AI helper", "Screens"],
-    preview: phone(`<div class="card"><span class="ai">AI: on device</span><br>You've focused 50 minutes. Step outside and find three green things.</div><div class="ring mint">😴</div>`, { bg: "#D8F5EA" })
+    before: phone(`<div class="t">Break time!</div><div class="card">Take 5 slow, deep breaths</div><div class="s">(fixed example text)</div>`, { bg: "#D8F5EA" }),
+    after: phone(`<div class="card" style="width:70%;align-self:flex-start">Morning! Let's ease into your coding.</div><div class="ring" style="width:90px;height:90px;font-size:44px">🐼</div><div class="card"><span class="ai">AI: on device</span><br>Step outside and find three green things before you sit back down.</div>`, { tabs: 0 }),
+    files: [
+      ["ai/MochiAi.kt", "The hybrid model (prefer on device, cloud backup), the quest and Mochi-line prompts, and the on-device model download at start.", "new"],
+      ["ai/BuiltInText.kt", "Built-in quests for every break idea and Mochi lines for every moment, used when AI fails. Also tidies AI answers.", "new"],
+      ["FocusBuddyApp.kt · AppCheckSetup.kt (debug + release)", "Starts Firebase and App Check when the app opens: debug token while developing, Play Integrity for release.", "new"],
+      ["ui/home/BreakScreens.kt", "Quest card shows \"Mochi is thinking…\" and the chip AI: on device / AI: cloud / Built-in idea."],
+      ["ui/home/HomeScreen.kt · HomeParts.kt", "Mochi's speech bubble near the ring, new line for each moment (starting, mid-focus, back from break, near goal)."],
+      ["ui/BreakBuddyApp.kt · timer/SessionController.kt", "Asks the AI for a quest at each break and on New quest; keeps your own pick if you choose one meanwhile."],
+      ["build.gradle.kts · libs.versions.toml · .gitignore · AndroidManifest.xml", "Firebase libraries, Kotlin 2.4, Android 8+ (needed for on-device AI); google-services.json stays out of git."],
+      ["test/…/BuiltInTextTest.kt", "5 checks: AI text cleanup and built-in fallbacks for every idea and moment.", "new"]
+    ],
+    tip: "Hybrid AI means: try the small model inside your phone first (private, works offline, no cost), and only ask the big cloud model when the phone can't. The answer even tells us where it ran."
   },
   {
     short: "Stats", title: "Stats screen + streak", status: "later",

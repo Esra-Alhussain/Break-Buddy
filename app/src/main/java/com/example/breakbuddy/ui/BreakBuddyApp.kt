@@ -42,7 +42,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import com.example.breakbuddy.ai.MochiAi
+import com.example.breakbuddy.session.BreakKind
 import com.example.breakbuddy.session.Session
+import com.example.breakbuddy.session.SessionState
 import com.example.breakbuddy.timer.Quest
 import com.example.breakbuddy.timer.SessionController
 import com.example.breakbuddy.timer.TimerService
@@ -52,6 +56,7 @@ import com.example.breakbuddy.ui.components.breakIdeasFrom
 import com.example.breakbuddy.ui.home.BreakQuestUi
 import com.example.breakbuddy.ui.home.HomeScreen
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.example.breakbuddy.R
 import com.example.breakbuddy.data.UserSettings
 import com.example.breakbuddy.ui.settings.SettingsScreen
@@ -103,6 +108,21 @@ fun BreakBuddyApp(settings: UserSettings, onSettingsChange: (UserSettings) -> Un
         ) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
+    // AI quest: one request at a time; "Mochi is thinking…" while it runs.
+    val scope = rememberCoroutineScope()
+    var questLoading by remember { mutableStateOf(false) }
+    fun requestQuest() {
+        if (questLoading) return
+        questLoading = true
+        scope.launch {
+            try {
+                askAiForQuest(breakIdeasFrom(settings), SessionController.quest.value, settings)
+            } finally {
+                questLoading = false
+            }
+        }
+    }
+
     fun act(change: Session.(Long) -> Session) {
         now = System.currentTimeMillis()
         SessionController.act(now, change)
@@ -146,11 +166,12 @@ fun BreakBuddyApp(settings: UserSettings, onSettingsChange: (UserSettings) -> Un
                     locked = SessionController.isQuestLocked,
                     done = questDone,
                     doneToday = doneToday,
-                    onNewQuest = { newQuest(breakIdeasFrom(settings), quest) },
+                    loading = questLoading,
+                    onNewQuest = { requestQuest() },
                     onPickIdea = { id ->
                         val idea = breakIdeasFrom(settings).find { it.id == id }
-                        if (idea == null) newQuest(breakIdeasFrom(settings), quest) // pick tapped again → back to a suggestion
-                        else SessionController.setQuest(Quest(idea.example, idea.id, picked = true))
+                        // Pick tapped again → clear it; the Break screen then asks the AI for a new suggestion.
+                        SessionController.setQuest(idea?.let { Quest(it.example, it.id, picked = true) })
                     },
                     onDone = { SessionController.markQuestDone() }
                 ),
@@ -166,13 +187,28 @@ fun BreakBuddyApp(settings: UserSettings, onSettingsChange: (UserSettings) -> Un
  * "🔄 New quest": a different idea from the user's list (for now its short example; AI comes in step 8).
  * With no ideas at all, a gentle general quest.
  */
-private fun newQuest(ideas: List<BreakIdea>, current: Quest?) {
-    val pool = ideas.filter { it.id != current?.ideaId }.ifEmpty { ideas }
-    val idea = pool.randomOrNull()
-    SessionController.setQuest(
-        if (idea != null) Quest(idea.example, idea.id)
-        else Quest("Stand up, stretch, and look out of a window for a moment.", null)
+/**
+ * "🔄 New quest": picks one of the user's ideas (a different one than now) and asks the AI
+ * to write a quest around it. The AI always answers (built-in text if it fails).
+ */
+private suspend fun askAiForQuest(ideas: List<BreakIdea>, current: Quest?, settings: UserSettings) {
+    val session = SessionController.session.value
+    val brk = session.state as? SessionState.Break ?: return
+    val breakSeg = session.plan.breakAfter(brk.afterFocus)
+    val idea = ideas.filter { it.id != current?.ideaId }.ifEmpty { ideas }.randomOrNull()
+    val result = MochiAi.quest(
+        focus = settings.focusForAi,
+        ideaId = idea?.id,
+        ideaName = idea?.name,
+        ideaExample = idea?.example,
+        minutesFocusedToday = (session.focusedMsDone / 60_000).toInt(),
+        breakMinutes = breakSeg?.minutes ?: 5,
+        longBreak = brk.kind == BreakKind.Long
     )
+    // If the user picked their own idea while the AI was thinking, keep their pick.
+    if (SessionController.quest.value?.picked != true) {
+        SessionController.setQuest(Quest(result.text, idea?.id, source = result.source))
+    }
 }
 
 @Composable

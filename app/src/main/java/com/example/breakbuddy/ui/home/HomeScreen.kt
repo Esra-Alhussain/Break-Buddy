@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +39,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.breakbuddy.ai.MochiAi
+import com.example.breakbuddy.ai.MochiMoment
 import com.example.breakbuddy.data.UserSettings
 import com.example.breakbuddy.session.DayPlan
 import com.example.breakbuddy.ui.components.BreakIdeaCards
@@ -55,6 +58,7 @@ private const val MINUTE_MS = 60_000L
 data class BreakQuestUi(
     val quest: Quest? = null,
     val locked: Boolean = false,
+    val loading: Boolean = false, // AI is writing a quest
     val done: Boolean = false,
     val doneToday: Map<String, Int> = emptyMap(),
     val onNewQuest: () -> Unit = {},
@@ -88,7 +92,7 @@ fun HomeScreen(
             onEditBreakIdeas, modifier
         )
         is SessionState.Break -> BreakScreen(
-            session, state, now, ideas, quest.quest, quest.locked, quest.doneToday,
+            session, state, now, ideas, quest.quest, quest.locked, quest.loading, quest.doneToday,
             quest.onNewQuest, quest.onPickIdea, onSkipBreak, onEditBreakIdeas, modifier
         )
         is SessionState.BreakFinished -> BreakFinishedScreen(
@@ -132,6 +136,19 @@ private fun RingHome(
     val remainingMs = focus?.timer?.remaining(now) ?: (plan.focusBlock(block).minutes * MINUTE_MS)
     val ringLeft = focus?.let { remainingMs.toFloat() / it.timer.durationMs } ?: 1f
     val nextBreak = plan.breakAfter(block)
+
+    // "Mochi talks": one short line for this moment, written by the AI (built-in line if it fails).
+    val focusedSoFar = session.focusedMs(now)
+    val moment = when {
+        focus == null -> MochiMoment.Starting
+        focusedSoFar >= plan.goalMinutes * MINUTE_MS * 8 / 10 -> MochiMoment.NearGoal
+        block > 1 && focus.timer.elapsed(now) < 2 * MINUTE_MS -> MochiMoment.BackFromBreak
+        else -> MochiMoment.MidFocus
+    }
+    var mochiLine by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(moment, block) {
+        mochiLine = MochiAi.line(moment, settings.focusForAi, (focusedSoFar / MINUTE_MS).toInt(), plan.goalMinutes).text
+    }
     var askEnd by remember { mutableStateOf(false) }
 
     Column(modifier.fillMaxSize().padding(horizontal = 20.dp)) {
@@ -158,7 +175,7 @@ private fun RingHome(
                 )
             }
 
-            FocusRing(remaining = ringLeft, energy = energy) {
+            FocusRing(remaining = ringLeft, energy = energy, bubble = mochiLine) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     // Not played: the frame follows the energy (100 = awake, 0 = asleep).
                     MochiFrame(sleepiness = 1f - energy / 100f, size = 150.dp)

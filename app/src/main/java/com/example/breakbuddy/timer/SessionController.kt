@@ -1,5 +1,6 @@
 package com.example.breakbuddy.timer
 
+import com.example.breakbuddy.ai.AiSource
 import com.example.breakbuddy.data.UserSettings
 import com.example.breakbuddy.session.DayPlan
 import com.example.breakbuddy.session.Session
@@ -8,8 +9,11 @@ import com.example.breakbuddy.session.Timer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-/** The break quest. [ideaId] = which break idea it belongs to (for "done today ×N"); [picked] = chosen by the user. */
-data class Quest(val text: String, val ideaId: String?, val picked: Boolean = false)
+/**
+ * The break quest. [ideaId] = which break idea it belongs to (for "done today ×N");
+ * [picked] = chosen by the user; [source] = where the text came from (AI on device / cloud / built-in).
+ */
+data class Quest(val text: String, val ideaId: String?, val picked: Boolean = false, val source: AiSource? = null)
 
 /**
  * Holds today's session for the whole app (one copy, shared by the screen and the background service).
