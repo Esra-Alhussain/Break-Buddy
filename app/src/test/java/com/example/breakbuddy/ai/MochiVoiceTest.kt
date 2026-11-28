@@ -13,4 +13,16 @@ class MochiVoiceTest {
         assertEquals("Almost there!", stripEmojis("Almost there!"))
         assertEquals("", stripEmojis("🎉🎋"))
     }
+
+    @Test
+    fun pcmToWav_addsAPlayableHeader() {
+        val pcm = ByteArray(480) // 10 ms of silence at 24 kHz, 16-bit mono
+        val wav = pcmToWav(pcm)
+        assertEquals(44 + 480, wav.size)
+        assertEquals(true, isWav(wav))
+        assertEquals(false, isWav(pcm))
+        // sample rate stored at byte 24 (little endian)
+        val rate = (wav[24].toInt() and 0xFF) or ((wav[25].toInt() and 0xFF) shl 8) or ((wav[26].toInt() and 0xFF) shl 16)
+        assertEquals(24_000, rate)
+    }
 }
