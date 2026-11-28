@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -152,6 +153,21 @@ fun SettingsScreen(
                     unselectedColor = MaterialTheme.colorScheme.surfaceContainerLow
                 )
             }
+        }
+
+        // Card 4: Mochi's voice (same setting as the 🔊 on Mochi's speech bubble)
+        SettingsCard {
+            SettingRow("Mochi's voice", first = true) {
+                Switch(
+                    checked = settings.mochiVoice,
+                    onCheckedChange = { onChange(settings.copy(mochiVoice = it)) }
+                )
+            }
+            Text(
+                "Mochi reads its lines aloud, on your phone. Quiet when your phone is on silent.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
 
         // Two small lines at the bottom

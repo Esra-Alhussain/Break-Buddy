@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.style.TextAlign
@@ -41,6 +42,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.breakbuddy.ai.MochiAi
 import com.example.breakbuddy.ai.MochiMoment
+import com.example.breakbuddy.ai.MochiVoice
 import com.example.breakbuddy.data.UserSettings
 import com.example.breakbuddy.session.DayPlan
 import com.example.breakbuddy.ui.components.BreakIdeaCards
@@ -83,13 +85,14 @@ fun HomeScreen(
     onSkipBreak: () -> Unit,
     onEditBreakIdeas: () -> Unit,
     quest: BreakQuestUi = BreakQuestUi(),
+    onToggleVoice: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val ideas = breakIdeasFrom(settings)
     when (val state = session.state) {
         SessionState.Ready, is SessionState.Focus -> RingHome(
             session, now, settings, quest.doneToday, onStartFocus, onPause, onResume, onResetTimer, onEndFocus,
-            onEditBreakIdeas, modifier
+            onEditBreakIdeas, onToggleVoice, modifier
         )
         is SessionState.Break -> BreakScreen(
             session, state, now, ideas, quest.quest, quest.locked, quest.loading, quest.doneToday,
@@ -126,6 +129,7 @@ private fun RingHome(
     onResetTimer: () -> Unit,
     onEndFocus: () -> Unit,
     onEditBreakIdeas: () -> Unit,
+    onToggleVoice: () -> Unit,
     modifier: Modifier
 ) {
     val plan = session.plan
@@ -145,9 +149,12 @@ private fun RingHome(
         block > 1 && focus.timer.elapsed(now) < 2 * MINUTE_MS -> MochiMoment.BackFromBreak
         else -> MochiMoment.MidFocus
     }
+    val context = LocalContext.current
     var mochiLine by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(moment, block) {
-        mochiLine = MochiAi.line(moment, settings.focusForAi, (focusedSoFar / MINUTE_MS).toInt(), plan.goalMinutes).text
+        val line = MochiAi.line(moment, settings.focusForAi, (focusedSoFar / MINUTE_MS).toInt(), plan.goalMinutes).text
+        mochiLine = line
+        if (settings.mochiVoice) MochiVoice.speak(context, line) // read the new line aloud
     }
     var askEnd by remember { mutableStateOf(false) }
 
@@ -175,7 +182,10 @@ private fun RingHome(
                 )
             }
 
-            FocusRing(remaining = ringLeft, energy = energy, bubble = mochiLine) {
+            FocusRing(
+                remaining = ringLeft, energy = energy, bubble = mochiLine,
+                voiceOn = settings.mochiVoice, onToggleVoice = onToggleVoice
+            ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     // Not played: the frame follows the energy (100 = awake, 0 = asleep).
                     MochiFrame(sleepiness = 1f - energy / 100f, size = 150.dp)

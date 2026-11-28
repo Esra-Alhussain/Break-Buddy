@@ -34,6 +34,7 @@ data class UserSettings(
     val customFocus: String = "", // typed text when focusType is "Something else"
     val customRecharge: List<String> = emptyList(), // "Add your own" items, in the order added
     val customRechargeOn: Set<String> = emptySet(), // which of those are selected
+    val mochiVoice: Boolean = true, // Mochi reads its lines aloud
     val onboardingDone: Boolean = false
 ) {
     companion object {

@@ -19,6 +19,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,6 +29,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material3.Icon
@@ -94,6 +97,8 @@ fun FocusRing(
     color: Color = AccentOrange, // mint for breaks
     trackColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     bubble: String? = null, // Mochi's speech bubble (top-left of the ring)
+    voiceOn: Boolean = false, // 🔊 / 🔇 on the bubble
+    onToggleVoice: () -> Unit = {},
     content: @Composable () -> Unit
 ) {
     Box(modifier = modifier.size(RING_SIZE), contentAlignment = Alignment.Center) {
@@ -109,7 +114,7 @@ fun FocusRing(
         }
         content()
         BatteryIcon(energy, Modifier.align(Alignment.TopEnd))
-        if (bubble != null) SpeechBubble(bubble, Modifier.align(Alignment.TopStart))
+        if (bubble != null) SpeechBubble(bubble, voiceOn, onToggleVoice, Modifier.align(Alignment.TopStart))
     }
 }
 
@@ -291,21 +296,37 @@ fun Modifier.debugSkipToEnd(): Modifier {
 
 /** White speech bubble with a small tail pointing down-right toward Mochi. Text fades when it changes. */
 @Composable
-fun SpeechBubble(text: String, modifier: Modifier = Modifier) {
+fun SpeechBubble(text: String, voiceOn: Boolean, onToggleVoice: () -> Unit, modifier: Modifier = Modifier) {
     val bubbleColor = MaterialTheme.colorScheme.surfaceContainerLowest
     AnimatedContent(targetState = text, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "bubble", modifier = modifier) { line ->
         Column(horizontalAlignment = Alignment.End) {
-            Text(
-                line,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+            Row(
                 modifier = Modifier
-                    .widthIn(max = 150.dp)
+                    .widthIn(max = 170.dp)
                     .shadow(3.dp, RoundedCornerShape(16.dp))
                     .clip(RoundedCornerShape(16.dp))
                     .background(bubbleColor)
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
-            )
+                    .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    line,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f, fill = false).padding(vertical = 4.dp)
+                )
+                // Small speaker: tap to mute / unmute Mochi's voice
+                Icon(
+                    if (voiceOn) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                    contentDescription = if (voiceOn) "Mute Mochi's voice" else "Unmute Mochi's voice",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable(onClick = onToggleVoice)
+                        .padding(6.dp)
+                        .size(16.dp)
+                )
+            }
             // tail
             Canvas(Modifier.padding(end = 18.dp).size(width = 14.dp, height = 8.dp)) {
                 val path = androidx.compose.ui.graphics.Path().apply {

@@ -44,6 +44,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import com.example.breakbuddy.ai.MochiAi
+import com.example.breakbuddy.ai.MochiVoice
 import com.example.breakbuddy.session.BreakKind
 import com.example.breakbuddy.session.Session
 import com.example.breakbuddy.session.SessionState
@@ -99,6 +100,10 @@ fun BreakBuddyApp(settings: UserSettings, onSettingsChange: (UserSettings) -> Un
     }
     // Settings changed before starting? Make a fresh plan with the new numbers.
     LaunchedEffect(settings) { SessionController.usePlan(settings) }
+
+    // Mochi stays quiet when the voice is turned off and during breaks.
+    val onBreak = session.state is SessionState.Break
+    LaunchedEffect(settings.mochiVoice, onBreak) { if (!settings.mochiVoice || onBreak) MochiVoice.stop() }
 
     // Android 13+: ask once if we may show notifications (timer + "Time for a break").
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -161,6 +166,7 @@ fun BreakBuddyApp(settings: UserSettings, onSettingsChange: (UserSettings) -> Un
                 onEndFocus = { act { endFocus(it) } },
                 onSkipBreak = { act { skipBreak(it) } },
                 onEditBreakIdeas = { currentTab = Tab.Settings },
+                onToggleVoice = { onSettingsChange(settings.copy(mochiVoice = !settings.mochiVoice)) },
                 quest = BreakQuestUi(
                     quest = quest,
                     locked = SessionController.isQuestLocked,
