@@ -52,6 +52,7 @@ data class Session(
     val energy: Float = Energy.FULL, // energy outside of focus (start energy of the next focus)
     val focusedMsDone: Long = 0, // time from finished focus blocks
     val breaksTaken: Int = 0, // breaks that ran to the end (not skipped)
+    val nextBlock: Int = 1, // block that "Start focus" begins from Ready (changes after "End session")
 ) {
     val goalMs: Long get() = plan.goalMinutes * MINUTE_MS
 
@@ -69,13 +70,34 @@ data class Session(
 
     /** "Start focus" (from Ready) or "Start next focus" (from Break finished). */
     fun startFocus(now: Long): Session = when (val s = state) {
-        SessionState.Ready -> beginFocus(block = 1, now = now)
+        SessionState.Ready -> beginFocus(block = nextBlock, now = now)
         is SessionState.BreakFinished -> beginFocus(block = s.nextBlock, now = now)
         else -> this
     }
 
     fun pause(now: Long): Session = updateFocusTimer { it.pause(now) }
     fun resume(now: Long): Session = updateFocusTimer { it.start(now) }
+
+    /** "Reset timer": the current block starts again from 0 (stays paused if it was paused). */
+    fun resetTimer(now: Long): Session = updateFocusTimer { t ->
+        val fresh = Timer(durationMs = t.durationMs)
+        if (t.isRunning) fresh.start(now) else fresh
+    }
+
+    /**
+     * "End session": stop this focus block early. The minutes already focused count toward the goal,
+     * energy stays where it is, and we go back to Ready. "Start focus" then begins this block again.
+     */
+    fun endFocus(now: Long): Session {
+        val s = state as? SessionState.Focus ?: return this
+        val done = focusedMsDone + s.timer.elapsed(now)
+        return copy(
+            state = if (done >= goalMs) SessionState.DayComplete else SessionState.Ready,
+            energy = energyAt(now),
+            focusedMsDone = done,
+            nextBlock = s.block
+        )
+    }
 
     /** Phone turned face down: the break countdown starts / continues. */
     fun phoneFaceDown(now: Long): Session = updateBreakTimer { it.start(now) }

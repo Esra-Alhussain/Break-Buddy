@@ -103,6 +103,31 @@ class SessionTest {
     }
 
     @Test
+    fun resetTimer_startsTheBlockAgain_keepsPausedState() {
+        val s = start.startFocus(0).pause(10 * min).resetTimer(12 * min)
+        val focus = s.state as SessionState.Focus
+        assertFalse(focus.timer.isRunning)
+        assertEquals(0L, focus.timer.elapsed(20 * min))
+        assertEquals(100f, s.energyAt(20 * min), 0.01f)
+    }
+
+    @Test
+    fun endFocus_savesProgress_andReadyRestartsTheSameBlock() {
+        var s = start.startFocus(0).update(25 * min).skipBreak(25 * min) // block 2, energy 0
+        s = s.endFocus(35 * min) // 10 min into block 2
+        assertSame(SessionState.Ready, s.state)
+        assertEquals(35 * min, s.focusedMs(35 * min)) // 25 + 10 saved
+        s = s.startFocus(40 * min)
+        assertEquals(2, (s.state as SessionState.Focus).block)
+    }
+
+    @Test
+    fun endFocus_reachingTheGoal_completesTheDay() {
+        val oneBlock = Session(DayPlan.create(25, 25, 5, 15, 3)).startFocus(0)
+        assertSame(SessionState.DayComplete, oneBlock.endFocus(25 * min).state)
+    }
+
+    @Test
     fun actionsThatDontFitTheState_areIgnored() {
         assertSame(start, start.pause(0))
         assertSame(start, start.skipBreak(0))

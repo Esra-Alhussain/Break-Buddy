@@ -96,6 +96,8 @@ fun BreakBuddyApp(settings: UserSettings, onSettingsChange: (UserSettings) -> Un
                 onStartFocus = { act { startFocus(it) } },
                 onPause = { act { pause(it) } },
                 onResume = { act { resume(it) } },
+                onResetTimer = { act { resetTimer(it) } },
+                onEndFocus = { act { endFocus(it) } },
                 onSkipBreak = { act { skipBreak(it) } },
                 onEditBreakIdeas = { currentTab = Tab.Settings },
                 modifier = screenModifier

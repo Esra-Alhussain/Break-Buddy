@@ -13,25 +13,32 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.breakbuddy.data.Recharge
@@ -43,6 +50,8 @@ import com.example.breakbuddy.ui.components.icon
 import com.example.breakbuddy.ui.theme.BreakBuddyTheme
 import com.example.breakbuddy.ui.theme.MintSoft
 import java.util.Calendar
+
+private const val MINUTE_MS = 60_000L
 
 /**
  * Home tab. Shows whatever state the [session] is in at time [now].
@@ -56,101 +65,214 @@ fun HomeScreen(
     onStartFocus: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
+    onResetTimer: () -> Unit,
+    onEndFocus: () -> Unit,
     onSkipBreak: () -> Unit,
     onEditBreakIdeas: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     when (val state = session.state) {
-        SessionState.Ready -> HomeLayout(
-            modifier = modifier,
-            buttonText = "Start focus",
-            onButton = onStartFocus
-        ) { ReadyContent(session, settings, onEditBreakIdeas) }
-
-        is SessionState.Focus -> HomeLayout(
-            modifier = modifier,
-            buttonText = if (state.timer.isRunning) "Pause" else "Resume",
-            onButton = if (state.timer.isRunning) onPause else onResume
-        ) { FocusContent(session, state, now) }
+        SessionState.Ready, is SessionState.Focus -> RingHome(
+            session, now, settings, onStartFocus, onPause, onResume, onResetTimer, onEndFocus, onEditBreakIdeas, modifier
+        )
 
         // TEMPORARY placeholders so you can keep testing. Real screens: step 7 (break) and step 10 (day complete).
-        is SessionState.Break -> HomeLayout(modifier, "Skip break", onSkipBreak) {
+        is SessionState.Break -> PlaceholderLayout(modifier, "Skip break", onSkipBreak) {
             Placeholder("Break time 🎋", "The break screen comes in step 7.")
         }
-        is SessionState.BreakFinished -> HomeLayout(modifier, "Start next focus", onStartFocus) {
+        is SessionState.BreakFinished -> PlaceholderLayout(modifier, "Start next focus", onStartFocus) {
             Placeholder("Mochi is recharged! ⚡", "")
         }
-        SessionState.DayComplete -> HomeLayout(modifier, null, {}) {
+        SessionState.DayComplete -> PlaceholderLayout(modifier, null, {}) {
             Placeholder("Day complete 🎋", "The full screen comes in step 10.")
         }
     }
 }
 
-/** Shared frame: scrollable content, one big button at the bottom. */
+/**
+ * Ready and Focus share this exact layout, so tapping "Start focus" only starts the ring:
+ * nothing jumps. Ready = full ring standing still, Focus = ring shrinking.
+ */
 @Composable
-private fun HomeLayout(
-    modifier: Modifier,
-    buttonText: String?,
-    onButton: () -> Unit,
-    content: @Composable ColumnScope.() -> Unit
+private fun RingHome(
+    session: Session,
+    now: Long,
+    settings: UserSettings,
+    onStartFocus: () -> Unit,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+    onResetTimer: () -> Unit,
+    onEndFocus: () -> Unit,
+    onEditBreakIdeas: () -> Unit,
+    modifier: Modifier
 ) {
+    val plan = session.plan
+    val focus = session.state as? SessionState.Focus
+    val block = focus?.block ?: session.nextBlock
+    val running = focus?.timer?.isRunning == true
+    val energy = session.energyAt(now)
+    val remainingMs = focus?.timer?.remaining(now) ?: (plan.focusBlock(block).minutes * MINUTE_MS)
+    val ringLeft = focus?.let { remainingMs.toFloat() / it.timer.durationMs } ?: 1f
+    val nextBreak = plan.breakAfter(block)
+    var askEnd by remember { mutableStateOf(false) }
+
     Column(modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 32.dp),
+            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-            content = content
-        )
-        if (buttonText != null) {
-            Button(
-                onClick = onButton,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp).height(52.dp),
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-            ) { Text(buttonText, style = MaterialTheme.typography.labelLarge) }
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Header: always 2 single lines, so the ring never moves
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                OneLine(
+                    if (focus == null) greeting() else "Focus round $block of ${plan.focusBlocks.size}",
+                    MaterialTheme.typography.headlineMedium
+                )
+                OneLine(
+                    when {
+                        focus == null -> "Ready to focus?"
+                        running -> "Mochi's energy is draining…"
+                        else -> "Paused. Mochi is waiting for you."
+                    },
+                    MaterialTheme.typography.bodyLarge,
+                    muted = true
+                )
+            }
+
+            FocusRing(remaining = ringLeft, energy = energy) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    // Not played: the frame follows the energy (100 = awake, 0 = asleep).
+                    MochiFrame(sleepiness = 1f - energy / 100f, size = 150.dp)
+                    Text(formatClock(remainingMs), style = MaterialTheme.typography.displayMedium)
+                }
+            }
+
+            BambooTrack(plan, session.blockFill(now), upcomingBlock = block, showMarker = focus != null)
+
+            // What's next, in words
+            val minsLeft = ((remainingMs + MINUTE_MS - 1) / MINUTE_MS).toInt()
+            Text(
+                when {
+                    nextBreak == null -> "Last round! Day complete in $minsLeft min 🎋"
+                    focus == null -> "Next break after $minsLeft min · 🍃 ${nextBreak.minutes} min"
+                    else -> "Next break in $minsLeft min · 🍃 ${nextBreak.minutes} min"
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            ComingUpCard(if (nextBreak == null) "Coming up: Day complete 🎋" else "Coming up: ${nextBreak.label()} 🍃")
+
+            val doneMs = session.focusedMs(now)
+            Text(
+                if (doneMs == 0L) "Today's goal: ${formatHours(plan.goalMinutes)}"
+                else "${formatDuration(doneMs)} of ${formatHours(plan.goalMinutes)} today",
+                style = MaterialTheme.typography.titleMedium
+            )
+            if (focus == null) BreakIdeasRow(settings, onEditBreakIdeas)
         }
+
+        // Bottom buttons
+        Column(
+            Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            BigButton(
+                text = when {
+                    focus == null -> "Start focus"
+                    running -> "Pause"
+                    else -> "Resume"
+                },
+                onClick = when {
+                    focus == null -> onStartFocus
+                    running -> onPause
+                    else -> onResume
+                }
+            )
+            if (focus != null) {
+                Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    if (!running) {
+                        SmallTextButton("Reset timer", onResetTimer)
+                        Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    SmallTextButton("End session") { askEnd = true }
+                }
+            }
+        }
+    }
+
+    if (askEnd) {
+        AlertDialog(
+            onDismissRequest = { askEnd = false },
+            title = { Text("End this focus?") },
+            text = { Text("Your progress is saved.") },
+            confirmButton = { TextButton(onClick = { askEnd = false; onEndFocus() }) { Text("End") } },
+            dismissButton = { TextButton(onClick = { askEnd = false }) { Text("Keep going") } }
+        )
     }
 }
 
+/** How full each focus block is (0..1), for the bamboo track. */
+private fun Session.blockFill(now: Long): List<Float> {
+    val count = plan.focusBlocks.size
+    return when (val s = state) {
+        is SessionState.Focus -> List(count) { i ->
+            when {
+                i + 1 < s.block -> 1f
+                i + 1 == s.block -> s.timer.elapsed(now).toFloat() / s.timer.durationMs
+                else -> 0f
+            }
+        }
+        SessionState.Ready -> List(count) { i -> if (i + 1 < nextBlock) 1f else 0f }
+        is SessionState.Break -> List(count) { i -> if (i + 1 <= s.afterFocus) 1f else 0f }
+        is SessionState.BreakFinished -> List(count) { i -> if (i + 1 < s.nextBlock) 1f else 0f }
+        SessionState.DayComplete -> List(count) { 1f }
+    }
+}
+
+// ---------- small pieces ----------
+
 @Composable
-private fun ReadyContent(session: Session, settings: UserSettings, onEditBreakIdeas: () -> Unit) {
+private fun OneLine(text: String, style: androidx.compose.ui.text.TextStyle, muted: Boolean = false) {
     Text(
-        "${greeting()} Ready to focus?",
-        style = MaterialTheme.typography.headlineLarge,
+        text,
+        style = style,
+        color = if (muted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         textAlign = TextAlign.Center
     )
-    MochiFrame(sleepiness = 0f, size = 192.dp)
-    BambooTrack(session.plan, progress = 0f, showMarker = false)
-    Text("Today's goal: ${formatHours(session.plan.goalMinutes)}", style = MaterialTheme.typography.titleMedium)
-    BreakIdeasRow(settings, onEditBreakIdeas)
 }
 
 @Composable
-private fun FocusContent(session: Session, state: SessionState.Focus, now: Long) {
-    val energy = session.energyAt(now)
-    val remainingMs = state.timer.remaining(now)
-
-    FocusRing(remaining = remainingMs.toFloat() / state.timer.durationMs) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Spacer(Modifier.width(22.dp)) // balances the battery, so Mochi stays centered
-                // Not played: the frame follows the energy (100 = awake, 0 = asleep).
-                MochiFrame(sleepiness = 1f - energy / 100f, size = 128.dp)
-                BatteryIcon(energy, Modifier.padding(start = 8.dp))
-            }
-            Text(formatClock(remainingMs), style = MaterialTheme.typography.displayMedium)
-        }
-    }
+private fun ComingUpCard(text: String) {
     Text(
-        if (state.timer.isRunning) "Mochi's energy is draining…" else "Paused. Mochi is waiting for you.",
+        text,
         style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        color = MaterialTheme.colorScheme.onSecondaryContainer,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(MintSoft.copy(alpha = 0.7f))
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     )
-    BambooTrack(session.plan, progress = session.focusedMs(now).toFloat() / session.goalMs, showMarker = true)
-    Text(
-        "${formatDuration(session.focusedMs(now))} of ${formatHours(session.plan.goalMinutes)} today",
-        style = MaterialTheme.typography.titleMedium
-    )
+}
+
+@Composable
+private fun BigButton(text: String, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().height(52.dp),
+        shape = CircleShape,
+        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+    ) { Text(text, style = MaterialTheme.typography.labelLarge) }
+}
+
+@Composable
+private fun SmallTextButton(text: String, onClick: () -> Unit) {
+    TextButton(onClick = onClick) {
+        Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 /** "Mochi's break ideas for you:" + mint icons of your recharge chips + a pencil that opens Settings. */
@@ -192,6 +314,27 @@ private fun BreakIdeasRow(settings: UserSettings, onEdit: () -> Unit) {
     }
 }
 
+/** Frame for the temporary Break / Day complete stand-ins. */
+@Composable
+private fun PlaceholderLayout(
+    modifier: Modifier,
+    buttonText: String?,
+    onButton: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        Column(
+            modifier = Modifier.weight(1f).padding(top = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+            content = content
+        )
+        if (buttonText != null) {
+            Box(Modifier.padding(vertical = 16.dp)) { BigButton(buttonText, onButton) }
+        }
+    }
+}
+
 @Composable
 private fun Placeholder(title: String, note: String) {
     Spacer(Modifier.height(80.dp))
@@ -211,13 +354,13 @@ private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_
 
 /** 18:39 */
 private fun formatClock(ms: Long): String {
-    val totalSec = (ms + 999) / 1000 // round up, so it shows 25:00 at the start and 00:01 at the end
+    val totalSec = (ms + 999) / 1000 // round up: 25:00 at the start, 00:01 at the end
     return "%02d:%02d".format(totalSec / 60, totalSec % 60)
 }
 
 /** "2h 35m" or "35m" */
 private fun formatDuration(ms: Long): String {
-    val totalMin = ms / 60_000
+    val totalMin = ms / MINUTE_MS
     val h = totalMin / 60
     val m = totalMin % 60
     return if (h > 0) "${h}h ${m}m" else "${m}m"
@@ -227,19 +370,19 @@ private fun formatDuration(ms: Long): String {
 private fun formatHours(minutes: Int): String =
     if (minutes % 60 == 0) "${minutes / 60}h" else "${minutes / 60}h ${minutes % 60}m"
 
-@Preview(showBackground = true, heightDp = 750)
+@Preview(showBackground = true, heightDp = 850)
 @Composable
 private fun HomeReadyPreview() {
     BreakBuddyTheme {
-        HomeScreen(Session(DayPlan.from(UserSettings())), 0, UserSettings(), {}, {}, {}, {}, {})
+        HomeScreen(Session(DayPlan.from(UserSettings())), 0, UserSettings(), {}, {}, {}, {}, {}, {}, {})
     }
 }
 
-@Preview(showBackground = true, heightDp = 750)
+@Preview(showBackground = true, heightDp = 850)
 @Composable
 private fun HomeFocusPreview() {
     val session = Session(DayPlan.from(UserSettings())).startFocus(0)
     BreakBuddyTheme {
-        HomeScreen(session, 8 * 60_000L, UserSettings(), {}, {}, {}, {}, {})
+        HomeScreen(session, 8 * MINUTE_MS, UserSettings(), {}, {}, {}, {}, {}, {}, {})
     }
 }

@@ -214,11 +214,12 @@ const STEPS = [
     why: "This is the screen you'll look at most. Mochi gets sleepier as the focus timer runs.",
     layers: ["Screens", "Brain"],
     before: phone(`<div class="big">🐼</div><div class="t">Mochi's energy: 60%</div><div class="slider"></div><div class="s">test slider</div>`, { tabs: 0 }),
-    after: phone(`<div class="ring">🐼</div><div class="t" style="font-size:16px">18:39</div><div class="s">🔋 Mochi's energy is draining…</div><div class="track"></div><div class="s">2h 35m of 4h today</div><div class="btn">Pause</div>`, { tabs: 0 }),
+    after: phone(`<div class="t">Focus round 1 of 10</div><div class="ring" style="width:110px;height:110px;font-size:56px">🐼</div><div class="t" style="font-size:16px">18:39</div><div class="track"></div><div class="s">Next break in 19 min · 🍃 5 min</div><div class="card" style="background:#D8F5EA;text-align:center">Coming up: 5-min break 🍃</div><div class="btn">Pause</div><div class="s">End session</div>`, { tabs: 0 }),
     files: [
-      ["ui/home/HomeScreen.kt", "The Home tab: Ready and Focus layouts, plus simple stand-ins for Break and Day complete until steps 7 and 10.", "new"],
-      ["ui/home/HomeParts.kt", "Drawn pieces: the shrinking orange ring, the battery (green / yellow / red), the bamboo track with leaf badges and Mochi's marker.", "new"],
-      ["ui/BreakBuddyApp.kt", "Keeps today's session and checks the clock 4 times a second, so the timer and Mochi move. ✏️ opens Settings."],
+      ["ui/home/HomeScreen.kt", "Ready and Focus now share one layout, so \"Start focus\" just starts the ring. Adds the \"Next break in…\" line, the Coming up card, End session (with a question first) and Reset timer when paused.", "new"],
+      ["ui/home/HomeParts.kt", "Bigger ring with Mochi at ~60%, battery outside at the top right. The track fills each focus segment in orange, the next leaf pulses, and tapping a leaf shows how long that break is.", "new"],
+      ["session/Session.kt + SessionTest.kt", "Two new brain actions: End session (minutes are kept, back to Ready) and Reset timer. 3 new tests."],
+      ["ui/BreakBuddyApp.kt", "Keeps today's session, checks the clock 4 times a second, and connects the new buttons."],
       ["MainActivity.kt", "Removed the step 1 test slider screen."]
     ],
     tip: "The screen never decides anything. Every quarter second it asks the brain \"what time is it now, and what's Mochi's energy?\" and just draws the answer."
