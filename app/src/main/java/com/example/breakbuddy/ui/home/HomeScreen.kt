@@ -41,6 +41,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.breakbuddy.data.UserSettings
 import com.example.breakbuddy.session.DayPlan
+import com.example.breakbuddy.ui.components.BreakIdeasSheet
+import com.example.breakbuddy.ui.components.breakIdeasFrom
 import com.example.breakbuddy.session.Session
 import com.example.breakbuddy.session.SessionState
 import com.example.breakbuddy.ui.theme.BreakBuddyTheme
@@ -111,6 +113,8 @@ private fun RingHome(
     val ringLeft = focus?.let { remainingMs.toFloat() / it.timer.durationMs } ?: 1f
     val nextBreak = plan.breakAfter(block)
     var askEnd by remember { mutableStateOf(false) }
+    var showIdeas by remember { mutableStateOf(false) }
+    val ideas = breakIdeasFrom(settings)
 
     Column(modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Column(
@@ -159,7 +163,7 @@ private fun RingHome(
                 else "${formatDuration(doneMs)} of ${formatHours(plan.goalMinutes)} today",
                 style = MaterialTheme.typography.titleMedium
             )
-            if (focus == null) BreakIdeasRow(settings, onEditBreakIdeas)
+            BreakIdeasRow(ideas.size) { showIdeas = true }
         }
 
         // Bottom buttons
@@ -189,6 +193,18 @@ private fun RingHome(
                 }
             }
         }
+    }
+
+    if (showIdeas) {
+        // Ready / Focus: look only. Picking happens on the Break screen (step 7).
+        BreakIdeasSheet(
+            ideas = ideas,
+            pickable = false,
+            pickedId = null,
+            onPick = {},
+            onEditIdeas = { showIdeas = false; onEditBreakIdeas() },
+            onDismiss = { showIdeas = false }
+        )
     }
 
     if (askEnd) {
@@ -266,16 +282,15 @@ private fun SmallTextButton(text: String, onClick: () -> Unit) {
     }
 }
 
-/** Compact pill "Break ideas: 5 ✏️". Tapping it opens Settings. */
+/** Compact pill "Break ideas: 5 ✏️". Tapping it opens the break ideas sheet. */
 @Composable
-private fun BreakIdeasRow(settings: UserSettings, onEdit: () -> Unit) {
-    val count = settings.recharge.size + settings.customRecharge.count { it in settings.customRechargeOn }
+private fun BreakIdeasRow(count: Int, onOpen: () -> Unit) {
     Row(
         modifier = Modifier
             .shadow(2.dp, CircleShape)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-            .clickable(onClick = onEdit)
+            .clickable(onClick = onOpen)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
