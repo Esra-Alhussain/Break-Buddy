@@ -30,7 +30,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.breakbuddy.MochiLottieTest
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import com.example.breakbuddy.session.DayPlan
+import com.example.breakbuddy.session.Session
+import com.example.breakbuddy.session.SessionState
+import com.example.breakbuddy.ui.home.HomeScreen
+import kotlinx.coroutines.delay
 import com.example.breakbuddy.R
 import com.example.breakbuddy.data.UserSettings
 import com.example.breakbuddy.ui.settings.SettingsScreen
@@ -53,6 +60,28 @@ fun BreakBuddyApp(settings: UserSettings, onSettingsChange: (UserSettings) -> Un
     // Which tab is open. "Saveable" = it survives rotating the phone.
     var currentTab by rememberSaveable { mutableStateOf(Tab.Home) }
 
+    // Today's session lives here, so it keeps going when you switch tabs.
+    // (Step 6 moves it into a background service, so it also survives closing the app.)
+    var session by remember { mutableStateOf(Session(DayPlan.from(settings))) }
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    // Every quarter second: read the clock and let the session move on if a timer finished.
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = System.currentTimeMillis()
+            session = session.update(now)
+            delay(250)
+        }
+    }
+    // Settings changed before starting? Make a fresh plan with the new numbers.
+    LaunchedEffect(settings) {
+        if (session.state == SessionState.Ready) session = Session(DayPlan.from(settings))
+    }
+    fun act(change: Session.(Long) -> Session) {
+        now = System.currentTimeMillis()
+        session = session.change(now)
+    }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -60,7 +89,17 @@ fun BreakBuddyApp(settings: UserSettings, onSettingsChange: (UserSettings) -> Un
     ) { innerPadding ->
         val screenModifier = Modifier.padding(innerPadding)
         when (currentTab) {
-            Tab.Home -> MochiLottieTest(modifier = screenModifier) // real Home comes in step 5
+            Tab.Home -> HomeScreen(
+                session = session,
+                now = now,
+                settings = settings,
+                onStartFocus = { act { startFocus(it) } },
+                onPause = { act { pause(it) } },
+                onResume = { act { resume(it) } },
+                onSkipBreak = { act { skipBreak(it) } },
+                onEditBreakIdeas = { currentTab = Tab.Settings },
+                modifier = screenModifier
+            )
             Tab.Stats -> EmptyTab("Stats", screenModifier) // filled in step 9
             Tab.Settings -> SettingsScreen(settings, onSettingsChange, screenModifier)
         }

@@ -209,14 +209,22 @@ const STEPS = [
     tip: "The brain never looks at the clock itself. Screens tell it \"it's now 10:42\" and it answers what Mochi's energy is. That's why tests can jump through a whole day in a split second."
   },
   {
-    short: "Home + focus", title: "Home: Ready + Focus screens", status: "next",
-    what: "The real Home screen: an orange ring timer around Mochi, the battery icon, and the bamboo track showing your day. The test slider goes away.",
+    short: "Home + focus", title: "Home: Ready + Focus screens", status: "done", tested: false,
+    what: "The real Home screen: Ready (greeting, Mochi, bamboo track preview, goal, break ideas) and Focus (orange ring timer around Mochi, battery, bamboo track, Pause). The test slider is gone.",
     why: "This is the screen you'll look at most. Mochi gets sleepier as the focus timer runs.",
     layers: ["Screens", "Brain"],
-    preview: phone(`<div class="ring">🐼</div><div class="s">🔋 Mochi's energy is draining…</div><div class="track"></div><div class="s">2h 35m of 4h today</div><div class="btn">Pause</div>`, { tabs: 0 })
+    before: phone(`<div class="big">🐼</div><div class="t">Mochi's energy: 60%</div><div class="slider"></div><div class="s">test slider</div>`, { tabs: 0 }),
+    after: phone(`<div class="ring">🐼</div><div class="t" style="font-size:16px">18:39</div><div class="s">🔋 Mochi's energy is draining…</div><div class="track"></div><div class="s">2h 35m of 4h today</div><div class="btn">Pause</div>`, { tabs: 0 }),
+    files: [
+      ["ui/home/HomeScreen.kt", "The Home tab: Ready and Focus layouts, plus simple stand-ins for Break and Day complete until steps 7 and 10.", "new"],
+      ["ui/home/HomeParts.kt", "Drawn pieces: the shrinking orange ring, the battery (green / yellow / red), the bamboo track with leaf badges and Mochi's marker.", "new"],
+      ["ui/BreakBuddyApp.kt", "Keeps today's session and checks the clock 4 times a second, so the timer and Mochi move. ✏️ opens Settings."],
+      ["MainActivity.kt", "Removed the step 1 test slider screen."]
+    ],
+    tip: "The screen never decides anything. Every quarter second it asks the brain \"what time is it now, and what's Mochi's energy?\" and just draws the answer."
   },
   {
-    short: "Background timer", title: "Background timer + notification", status: "later",
+    short: "Background timer", title: "Background timer + notification", status: "next",
     what: "The timer keeps counting even when you leave the app, and your phone says \"Time for a break\" with a sound when focus ends.",
     why: "You'll put the phone down while you work. The timer can't stop just because the app is closed.",
     layers: ["Counter"],
