@@ -49,7 +49,14 @@ object MochiAi {
         scope.launch {
             try {
                 val status = FirebaseAIOnDevice.checkStatus()
-                Log.i(TAG, "On-device model status: $status")
+                val name = when (status) {
+                    OnDeviceModelStatus.AVAILABLE -> "AVAILABLE"
+                    OnDeviceModelStatus.DOWNLOADABLE -> "DOWNLOADABLE (starting download)"
+                    OnDeviceModelStatus.DOWNLOADING -> "DOWNLOADING (the phone is getting it)"
+                    OnDeviceModelStatus.UNAVAILABLE -> "UNAVAILABLE (this phone can't run it; cloud will be used)"
+                    else -> status.toString()
+                }
+                Log.i(TAG, "On-device model status: $name")
                 if (status == OnDeviceModelStatus.DOWNLOADABLE) {
                     FirebaseAIOnDevice.download().collect { Log.i(TAG, "Download: $it") }
                 }
