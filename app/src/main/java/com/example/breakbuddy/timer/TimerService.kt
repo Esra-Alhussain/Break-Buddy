@@ -9,6 +9,7 @@ import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.example.breakbuddy.session.SessionState
@@ -50,7 +51,7 @@ class TimerService : Service() {
             addAction(Intent.ACTION_SCREEN_ON)
         }
         ContextCompat.registerReceiver(this, screenReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
-        SessionController.onFocusFinished = { Notifications.showBreakAlert(this, it) }
+        SessionController.onTimerFinished = { Notifications.showBreakAlert(this, it) }
 
         // Every second: move the timer on, update the notification, stop when nothing is running.
         scope.launch {
@@ -60,9 +61,45 @@ class TimerService : Service() {
                     stopSelf()
                     break
                 }
+                updateBreakHelpers()
                 refreshNotification()
                 delay(1000)
             }
+        }
+    }
+
+    // ---------- break: flip detection + staying awake ----------
+
+    private val flipDetector by lazy {
+        FlipDetector(this) { faceDown ->
+            val now = System.currentTimeMillis()
+            if (faceDown) SessionController.onFaceDown(now) else SessionController.onPickedUp(now)
+            refreshNotification()
+        }
+    }
+    private var listeningForFlip = false
+
+    // While the break countdown runs (phone face down, screen usually off), keep the CPU awake
+    // so the "Mochi is recharged" sound comes on time. Only for the break's length.
+    private val wakeLock by lazy {
+        getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "FocusBuddy:break")
+            .apply { setReferenceCounted(false) }
+    }
+
+    private fun updateBreakHelpers() {
+        val brk = SessionController.session.value.state as? SessionState.Break
+        if (brk != null && !listeningForFlip) {
+            flipDetector.start()
+            listeningForFlip = true
+        } else if (brk == null && listeningForFlip) {
+            flipDetector.stop()
+            listeningForFlip = false
+        }
+        if (brk != null && brk.timer.isRunning) {
+            if (!wakeLock.isHeld) wakeLock.acquire(brk.timer.durationMs + 60_000L) // auto-releases as a safety net
+        } else if (wakeLock.isHeld) {
+            wakeLock.release()
         }
     }
 
@@ -84,7 +121,7 @@ class TimerService : Service() {
         val key = when (val s = session.state) {
             // the end time changes after a pause, so it's part of the key (rounded to the second)
             is SessionState.Focus -> "focus-${s.block}-${s.timer.isRunning}-${(now + s.timer.remaining(now)) / 1000}"
-            is SessionState.Break -> "break-${s.afterFocus}-${s.timer.isRunning}"
+            is SessionState.Break -> "break-${s.afterFocus}-${s.timer.isRunning}-${(now + s.timer.remaining(now)) / 1000}"
             else -> "other"
         }
         if (key == shownKey) return
@@ -96,7 +133,9 @@ class TimerService : Service() {
     override fun onDestroy() {
         scope.cancel()
         unregisterReceiver(screenReceiver)
-        SessionController.onFocusFinished = null
+        if (listeningForFlip) flipDetector.stop()
+        if (wakeLock.isHeld) wakeLock.release()
+        SessionController.onTimerFinished = null
         super.onDestroy()
     }
 

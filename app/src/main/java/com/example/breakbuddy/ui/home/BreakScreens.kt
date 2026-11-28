@@ -1,0 +1,251 @@
+package com.example.breakbuddy.ui.home
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.breakbuddy.session.Energy
+import com.example.breakbuddy.session.Session
+import com.example.breakbuddy.session.SessionState
+import com.example.breakbuddy.timer.Quest
+import com.example.breakbuddy.ui.components.BreakIdea
+import com.example.breakbuddy.ui.components.BreakIdeaCards
+import com.example.breakbuddy.ui.theme.MintSoft
+
+/**
+ * Break screen (mint): quest card, mint ring countdown around a sleeping Mochi, "Flip your phone to start".
+ * Mochi slowly wakes up and the battery fills as the break goes on.
+ */
+@Composable
+fun BreakScreen(
+    session: Session,
+    state: SessionState.Break,
+    now: Long,
+    ideas: List<BreakIdea>,
+    quest: Quest?,
+    questLocked: Boolean,
+    doneToday: Map<String, Int>,
+    onNewQuest: () -> Unit,
+    onPickIdea: (String?) -> Unit,
+    onSkip: () -> Unit,
+    onEditIdeas: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var showPicker by rememberSaveable(state.afterFocus) { mutableStateOf(false) }
+    val timer = state.timer
+    val started = timer.isRunning || timer.accumulatedMs > 0
+    val progress = timer.elapsed(now).toFloat() / timer.durationMs
+    val refill = Energy.afterBreak(state.afterFocus, session.plan.longEvery)
+    val breakLabel = session.plan.breakAfter(state.afterFocus)?.label() ?: "Break"
+
+    // No quest yet for this break → pick one from the user's ideas.
+    LaunchedEffect(state.afterFocus, quest == null) { if (quest == null) onNewQuest() }
+
+    Column(modifier.fillMaxSize().background(MintSoft).padding(horizontal = 20.dp)) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 24.dp, bottom = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Break time!", style = MaterialTheme.typography.headlineLarge)
+                Text(breakLabel, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+
+            QuestCard(
+                quest = quest,
+                icon = ideas.find { it.id == quest?.ideaId }?.icon ?: Icons.Filled.Eco,
+                locked = questLocked,
+                onNewQuest = onNewQuest,
+                onPickMyOwn = { showPicker = !showPicker },
+                pickerOpen = showPicker
+            )
+            if (showPicker) {
+                BreakIdeaCards(
+                    ideas = ideas,
+                    title = "Pick my own",
+                    helper = if (questLocked) "🔒 Locked in. Enjoy your break!" else "Tap one to make it your quest",
+                    pickable = !questLocked,
+                    pickedId = quest?.takeIf { it.picked }?.ideaId,
+                    onPick = onPickIdea,
+                    onEdit = onEditIdeas,
+                    doneToday = doneToday,
+                    lockedMessage = "Locked in until your next break"
+                )
+            }
+
+            FocusRing(
+                remaining = 1f - progress,
+                energy = refill * progress, // battery fills up during the break
+                color = MaterialTheme.colorScheme.secondary,
+                trackColor = MaterialTheme.colorScheme.surfaceContainerLowest
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    MochiFrame(sleepiness = 1f - progress * refill / 100f, size = 130.dp)
+                    Text(
+                        when {
+                            timer.isRunning -> "Resting… lift to pause"
+                            started -> "Paused · flip to continue"
+                            else -> "Flip your phone to start"
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                    Text(formatClock(timer.remaining(now)), style = MaterialTheme.typography.displayMedium)
+                }
+            }
+        }
+        Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
+            SmallTextButton("Skip", onSkip)
+        }
+    }
+}
+
+@Composable
+private fun QuestCard(
+    quest: Quest?,
+    icon: ImageVector,
+    locked: Boolean,
+    onNewQuest: () -> Unit,
+    onPickMyOwn: () -> Unit,
+    pickerOpen: Boolean
+) {
+    val shape = RoundedCornerShape(24.dp)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .shadow(4.dp, shape)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(
+            if (quest?.picked == true) "Your pick" else "Your quest",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.secondary
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                quest?.text ?: "…",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f)
+            )
+            Box(Modifier.size(40.dp).clip(CircleShape).background(MintSoft), contentAlignment = Alignment.Center) {
+                Icon(icon, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(22.dp))
+            }
+        }
+        if (locked) {
+            Text(
+                "🔒 Locked in. Enjoy!",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SmallTextButton("🔄 New quest", onNewQuest)
+                Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                SmallTextButton(if (pickerOpen) "Hide my ideas" else "Pick my own", onPickMyOwn)
+            }
+        }
+    }
+}
+
+/** "Mochi is recharged! ⚡" with the quest's "Done ✓" and a small celebration. No auto-start. */
+@Composable
+fun BreakFinishedScreen(
+    quest: Quest?,
+    questDone: Boolean,
+    doneCount: Int,
+    onDone: () -> Unit,
+    onStartNext: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 32.dp, bottom = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Box {
+                MochiFrame(sleepiness = 0f, size = 200.dp)
+                BatteryIcon(100f, Modifier.align(Alignment.TopEnd))
+            }
+            Text("Mochi is recharged! ⚡", style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
+            Text(
+                "Ready for the next focus?",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (quest != null) DoneCard(quest, questDone, doneCount, onDone)
+        }
+        Box(Modifier.padding(vertical = 16.dp)) { BigButton("Start next focus", onStartNext) }
+    }
+}
+
+@Composable
+private fun DoneCard(quest: Quest, done: Boolean, doneCount: Int, onDone: () -> Unit) {
+    val shape = RoundedCornerShape(24.dp)
+    val pop = remember { Animatable(if (done) 1f else 0f) }
+    LaunchedEffect(done) {
+        if (done && pop.value == 0f) pop.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessLow))
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(MintSoft)
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(quest.text, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+        if (!done) {
+            OutlinedButton(onClick = onDone, shape = CircleShape) {
+                Text("Done ✓", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
+            }
+        } else {
+            // Small celebration: bouncy emoji + a kind line
+            Text("🎉 🍃 ⭐", fontSize = 32.sp, modifier = Modifier.scale(pop.value))
+            Text(
+                if (quest.ideaId != null && doneCount > 0) "Nice! Done today ×$doneCount" else "Nice! Mochi loved that.",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.secondary
+            )
+        }
+    }
+}

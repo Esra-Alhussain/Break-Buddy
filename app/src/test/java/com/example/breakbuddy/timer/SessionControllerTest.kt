@@ -62,7 +62,7 @@ class SessionControllerTest {
     @Test
     fun tick_reportsWhenFocusEndsByItself() {
         var alerts = 0
-        SessionController.onFocusFinished = { alerts++ }
+        SessionController.onTimerFinished = { alerts++ }
         SessionController.tick(10 * min)
         assertEquals(0, alerts)
         SessionController.tick(25 * min)
@@ -70,5 +70,54 @@ class SessionControllerTest {
         assertTrue(SessionController.session.value.state is SessionState.Break)
         SessionController.tick(26 * min)
         assertEquals(1, alerts) // only once
+    }
+
+    // ---------- step 7: break, flip, quest ----------
+
+    private fun goToBreak() = SessionController.tick(25 * min) // block 1 done → break (5 min)
+
+    @Test
+    fun flip_startsBreak_liftPauses_breakEndRefillsAndAlerts() {
+        var alerts = 0
+        goToBreak()
+        SessionController.onTimerFinished = { alerts++ }
+        SessionController.onFaceDown(26 * min)
+        SessionController.onPickedUp(28 * min) // 2 min counted
+        SessionController.tick(40 * min)
+        assertTrue(SessionController.session.value.state is SessionState.Break)
+        SessionController.onFaceDown(40 * min)
+        SessionController.tick(43 * min) // 3 more → done
+        assertEquals(SessionState.BreakFinished(nextBlock = 2), SessionController.session.value.state)
+        assertEquals(1, alerts)
+    }
+
+    @Test
+    fun quest_canChangeBeforeFlip_locksAfterFlip() {
+        goToBreak()
+        assertFalse(SessionController.isQuestLocked)
+        SessionController.setQuest(Quest("Stretch", "Move"))
+        SessionController.setQuest(Quest("Breathe", "Calm", picked = true))
+        assertEquals("Calm", SessionController.quest.value?.ideaId)
+        SessionController.onFaceDown(26 * min)
+        assertTrue(SessionController.isQuestLocked)
+        SessionController.setQuest(Quest("Walk", "FreshAir"))
+        assertEquals("Calm", SessionController.quest.value?.ideaId) // locked
+    }
+
+    @Test
+    fun done_countsOncePerBreak_andNextBreakStartsFresh() {
+        goToBreak()
+        SessionController.setQuest(Quest("Breathe", "Calm"))
+        SessionController.onFaceDown(25 * min)
+        SessionController.tick(30 * min) // break finished
+        SessionController.markQuestDone()
+        SessionController.markQuestDone() // second tap does nothing
+        assertEquals(1, SessionController.doneToday.value["Calm"])
+
+        SessionController.act(31 * min) { startFocus(it) }
+        SessionController.tick(56 * min) // block 2 done → new break
+        assertEquals(null, SessionController.quest.value) // fresh quest, ideas unlocked
+        assertFalse(SessionController.questDone.value)
+        assertEquals(1, SessionController.doneToday.value["Calm"]) // count kept for today
     }
 }

@@ -44,11 +44,23 @@ import com.example.breakbuddy.ui.components.BreakIdeaCards
 import com.example.breakbuddy.ui.components.breakIdeasFrom
 import com.example.breakbuddy.session.Session
 import com.example.breakbuddy.session.SessionState
+import com.example.breakbuddy.timer.Quest
 import com.example.breakbuddy.ui.theme.BreakBuddyTheme
 import com.example.breakbuddy.ui.theme.MintSoft
 import java.util.Calendar
 
 private const val MINUTE_MS = 60_000L
+
+/** Everything the Break screens need about the quest (kept together so HomeScreen stays readable). */
+data class BreakQuestUi(
+    val quest: Quest? = null,
+    val locked: Boolean = false,
+    val done: Boolean = false,
+    val doneToday: Map<String, Int> = emptyMap(),
+    val onNewQuest: () -> Unit = {},
+    val onPickIdea: (String?) -> Unit = {},
+    val onDone: () -> Unit = {}
+)
 
 /**
  * Home tab. Shows whatever state the [session] is in at time [now].
@@ -66,20 +78,28 @@ fun HomeScreen(
     onEndFocus: () -> Unit,
     onSkipBreak: () -> Unit,
     onEditBreakIdeas: () -> Unit,
+    quest: BreakQuestUi = BreakQuestUi(),
     modifier: Modifier = Modifier
 ) {
+    val ideas = breakIdeasFrom(settings)
     when (val state = session.state) {
         SessionState.Ready, is SessionState.Focus -> RingHome(
-            session, now, settings, onStartFocus, onPause, onResume, onResetTimer, onEndFocus, onEditBreakIdeas, modifier
+            session, now, settings, quest.doneToday, onStartFocus, onPause, onResume, onResetTimer, onEndFocus,
+            onEditBreakIdeas, modifier
         )
-
-        // TEMPORARY placeholders so you can keep testing. Real screens: step 7 (break) and step 10 (day complete).
-        is SessionState.Break -> PlaceholderLayout(modifier, "Skip break", onSkipBreak) {
-            Placeholder("Break time 🎋", "The break screen comes in step 7.")
-        }
-        is SessionState.BreakFinished -> PlaceholderLayout(modifier, "Start next focus", onStartFocus) {
-            Placeholder("Mochi is recharged! ⚡", "")
-        }
+        is SessionState.Break -> BreakScreen(
+            session, state, now, ideas, quest.quest, quest.locked, quest.doneToday,
+            quest.onNewQuest, quest.onPickIdea, onSkipBreak, onEditBreakIdeas, modifier
+        )
+        is SessionState.BreakFinished -> BreakFinishedScreen(
+            quest = quest.quest,
+            questDone = quest.done,
+            doneCount = quest.quest?.ideaId?.let { quest.doneToday[it] } ?: 0,
+            onDone = quest.onDone,
+            onStartNext = onStartFocus,
+            modifier = modifier
+        )
+        // TEMPORARY placeholder until step 10.
         SessionState.DayComplete -> PlaceholderLayout(modifier, null, {}) {
             Placeholder("Day complete 🎋", "The full screen comes in step 10.")
         }
@@ -95,6 +115,7 @@ private fun RingHome(
     session: Session,
     now: Long,
     settings: UserSettings,
+    doneToday: Map<String, Int>,
     onStartFocus: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
@@ -168,7 +189,8 @@ private fun RingHome(
                 pickable = false,
                 pickedId = null,
                 onPick = {},
-                onEdit = onEditBreakIdeas
+                onEdit = onEditBreakIdeas,
+                doneToday = doneToday
             )
         }
 
@@ -261,7 +283,7 @@ private fun ComingUpCard(text: String) {
 }
 
 @Composable
-private fun BigButton(text: String, onClick: () -> Unit) {
+internal fun BigButton(text: String, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -271,7 +293,7 @@ private fun BigButton(text: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SmallTextButton(text: String, onClick: () -> Unit) {
+internal fun SmallTextButton(text: String, onClick: () -> Unit) {
     TextButton(onClick = onClick) {
         Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -317,7 +339,7 @@ private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_
 }
 
 /** 18:39 */
-private fun formatClock(ms: Long): String {
+internal fun formatClock(ms: Long): String {
     val totalSec = (ms + 999) / 1000 // round up: 25:00 at the start, 00:01 at the end
     return "%02d:%02d".format(totalSec / 60, totalSec % 60)
 }

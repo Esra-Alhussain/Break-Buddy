@@ -43,9 +43,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import com.example.breakbuddy.session.Session
+import com.example.breakbuddy.timer.Quest
 import com.example.breakbuddy.timer.SessionController
 import com.example.breakbuddy.timer.TimerService
 import androidx.core.content.ContextCompat
+import com.example.breakbuddy.ui.components.BreakIdea
+import com.example.breakbuddy.ui.components.breakIdeasFrom
+import com.example.breakbuddy.ui.home.BreakQuestUi
 import com.example.breakbuddy.ui.home.HomeScreen
 import kotlinx.coroutines.delay
 import com.example.breakbuddy.R
@@ -75,6 +79,9 @@ fun BreakBuddyApp(settings: UserSettings, onSettingsChange: (UserSettings) -> Un
     val context = LocalContext.current
     val session by SessionController.session.collectAsState()
     val nudge by SessionController.nudge.collectAsState()
+    val quest by SessionController.quest.collectAsState()
+    val questDone by SessionController.questDone.collectAsState()
+    val doneToday by SessionController.doneToday.collectAsState()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
     // Every quarter second: read the clock so the timer and Mochi move on screen.
@@ -134,12 +141,38 @@ fun BreakBuddyApp(settings: UserSettings, onSettingsChange: (UserSettings) -> Un
                 onEndFocus = { act { endFocus(it) } },
                 onSkipBreak = { act { skipBreak(it) } },
                 onEditBreakIdeas = { currentTab = Tab.Settings },
+                quest = BreakQuestUi(
+                    quest = quest,
+                    locked = SessionController.isQuestLocked,
+                    done = questDone,
+                    doneToday = doneToday,
+                    onNewQuest = { newQuest(breakIdeasFrom(settings), quest) },
+                    onPickIdea = { id ->
+                        val idea = breakIdeasFrom(settings).find { it.id == id }
+                        if (idea == null) newQuest(breakIdeasFrom(settings), quest) // pick tapped again → back to a suggestion
+                        else SessionController.setQuest(Quest(idea.example, idea.id, picked = true))
+                    },
+                    onDone = { SessionController.markQuestDone() }
+                ),
                 modifier = screenModifier
             )
             Tab.Stats -> EmptyTab("Stats", screenModifier) // filled in step 9
             Tab.Settings -> SettingsScreen(settings, onSettingsChange, screenModifier)
         }
     }
+}
+
+/**
+ * "🔄 New quest": a different idea from the user's list (for now its short example; AI comes in step 8).
+ * With no ideas at all, a gentle general quest.
+ */
+private fun newQuest(ideas: List<BreakIdea>, current: Quest?) {
+    val pool = ideas.filter { it.id != current?.ideaId }.ifEmpty { ideas }
+    val idea = pool.randomOrNull()
+    SessionController.setQuest(
+        if (idea != null) Quest(idea.example, idea.id)
+        else Quest("Stand up, stretch, and look out of a window for a moment.", null)
+    )
 }
 
 @Composable

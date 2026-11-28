@@ -69,16 +69,24 @@ object Notifications {
                     builder.setContentText("Paused. Tap to come back to Mochi.").setShowWhen(false)
                 }
             }
-            is SessionState.Break -> builder
-                .setContentTitle("Break time 🍃")
-                .setContentText("Mochi is resting. Enjoy your break.")
-                .setShowWhen(false)
+            is SessionState.Break -> {
+                builder.setContentTitle("Break time 🍃")
+                if (s.timer.isRunning) {
+                    builder.setContentText("Mochi is resting. Enjoy your break.")
+                        .setUsesChronometer(true)
+                        .setChronometerCountDown(true)
+                        .setWhen(now + s.timer.remaining(now))
+                        .setShowWhen(true)
+                } else {
+                    builder.setContentText("Flip your phone face down to start.").setShowWhen(false)
+                }
+            }
             else -> builder.setContentTitle("Focus Buddy").setShowWhen(false)
         }
         return builder.build()
     }
 
-    /** Sound + vibration when a focus round ends by itself. */
+    /** Sound + vibration when a timer ends by itself (focus → break / day complete, break → recharged). */
     fun showBreakAlert(context: Context, session: Session) {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -90,6 +98,7 @@ object Notifications {
                 val kind = if (s.kind == BreakKind.Long) "long break" else "break"
                 "Time for a break 🍃" to "Mochi is sleepy. Take your $minutes-min $kind."
             }
+            is SessionState.BreakFinished -> "Mochi is recharged! ⚡" to "Tap when you're ready for the next focus."
             SessionState.DayComplete -> "Day complete 🎋" to "You reached today's goal. Mochi is proud of you!"
             else -> return
         }

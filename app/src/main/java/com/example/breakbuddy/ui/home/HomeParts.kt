@@ -75,8 +75,14 @@ val RING_SIZE = 256.dp
  * The battery sits outside the ring, at its top right.
  */
 @Composable
-fun FocusRing(remaining: Float, energy: Float, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val trackColor = MaterialTheme.colorScheme.surfaceContainer
+fun FocusRing(
+    remaining: Float,
+    energy: Float,
+    modifier: Modifier = Modifier,
+    color: Color = AccentOrange, // mint for breaks
+    trackColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    content: @Composable () -> Unit
+) {
     Box(modifier = modifier.size(RING_SIZE), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(RING_SIZE)) {
             val stroke = 14.dp.toPx()
@@ -84,7 +90,7 @@ fun FocusRing(remaining: Float, energy: Float, modifier: Modifier = Modifier, co
             val arcSize = Size(size.width - stroke, size.height - stroke)
             drawArc(trackColor, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
             drawArc(
-                AccentOrange, -90f, 360f * remaining.coerceIn(0f, 1f), false,
+                color, -90f, 360f * remaining.coerceIn(0f, 1f), false,
                 Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round)
             )
         }

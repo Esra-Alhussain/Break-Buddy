@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.breakbuddy.data.Recharge
 import com.example.breakbuddy.data.UserSettings
 import com.example.breakbuddy.ui.theme.MintSoft
@@ -80,6 +81,7 @@ fun BreakIdeaCards(
     onPick: (String?) -> Unit,
     onEdit: () -> Unit,
     modifier: Modifier = Modifier,
+    doneToday: Map<String, Int> = emptyMap(),
     title: String = "Your next break 🍃",
     lockedMessage: String = "Available when your break starts"
 ) {
@@ -109,7 +111,7 @@ fun BreakIdeaCards(
                 val isPicked = idea.id == pickedId
                 // Locked = can't be picked: not break time yet, or another idea is already picked.
                 val locked = !pickable || (pickedId != null && !isPicked)
-                IdeaCard(idea, isPicked, locked) {
+                IdeaCard(idea, isPicked, locked, doneToday[idea.id] ?: 0) {
                     when {
                         !pickable -> hint = lockedMessage
                         locked -> hint = "Tap your pick again to change it"
@@ -138,7 +140,7 @@ fun BreakIdeaCards(
 
 /** Compact card: icon + name. Picked = mint with ✓. Locked = soft (faded) with a small 🔒. */
 @Composable
-private fun IdeaCard(idea: BreakIdea, isPicked: Boolean, locked: Boolean, onClick: () -> Unit) {
+private fun IdeaCard(idea: BreakIdea, isPicked: Boolean, locked: Boolean, doneCount: Int, onClick: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Box(
         Modifier
@@ -168,6 +170,13 @@ private fun IdeaCard(idea: BreakIdea, isPicked: Boolean, locked: Boolean, onClic
                 maxLines = 2,
                 minLines = 2, // all cards the same height
                 overflow = TextOverflow.Ellipsis
+            )
+            // Always takes one line, so cards stay the same height
+            Text(
+                if (doneCount > 0) "done today ×$doneCount" else "",
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                color = MaterialTheme.colorScheme.secondary,
+                maxLines = 1
             )
         }
         when {

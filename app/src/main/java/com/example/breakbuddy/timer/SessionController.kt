@@ -7,6 +7,9 @@ import com.example.breakbuddy.session.SessionState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
+/** The break quest. [ideaId] = which break idea it belongs to (for "done today ×N"); [picked] = chosen by the user. */
+data class Quest(val text: String, val ideaId: String?, val picked: Boolean = false)
+
 /**
  * Holds today's session for the whole app (one copy, shared by the screen and the background service).
  * Screens read [session] and call actions; the service calls [tick] every second.
@@ -22,14 +25,30 @@ object SessionController {
     /** true = show "Welcome back! Still working?" */
     val nudge: StateFlow<Boolean> = _nudge
 
+    private val _quest = MutableStateFlow<Quest?>(null)
+    /** This break's quest (null = not chosen yet; the Break screen picks one). */
+    val quest: StateFlow<Quest?> = _quest
+
+    private val _questDone = MutableStateFlow(false)
+    /** "Done ✓" was tapped for this break's quest. */
+    val questDone: StateFlow<Boolean> = _questDone
+
+    private val _doneToday = MutableStateFlow<Map<String, Int>>(emptyMap())
+    /** How many times each break idea was done today ("done today ×N"). */
+    val doneToday: StateFlow<Map<String, Int>> = _doneToday
+
     private var autoPausedAt: Long? = null // when the screen-off auto-pause happened
 
-    /** Called when a focus block ends by itself (the service uses it for the alert). */
-    var onFocusFinished: ((Session) -> Unit)? = null
+    /** Called when a timer ends by itself: focus → break / day complete, or break → break finished. */
+    var onTimerFinished: ((Session) -> Unit)? = null
 
     /** True while a timer is in play (focus or break): the service should be running. */
     val isActive: Boolean
         get() = _session.value.state.let { it is SessionState.Focus || it is SessionState.Break }
+
+    /** The quest locks once the break countdown has started (phone flipped). */
+    val isQuestLocked: Boolean
+        get() = (_session.value.state as? SessionState.Break)?.timer?.let { it.isRunning || it.accumulatedMs > 0 } ?: true
 
     /** New settings: rebuild the day plan, but only before anything has started today. */
     fun usePlan(settings: UserSettings) {
@@ -40,18 +59,49 @@ object SessionController {
     }
 
     /** Runs a button action, e.g. act(now) { startFocus(it) }. */
-    fun act(now: Long, change: Session.(Long) -> Session) {
-        _session.value = _session.value.change(now)
-    }
+    fun act(now: Long, change: Session.(Long) -> Session) = set(_session.value.change(now))
 
-    /** Lets timers move on. Tells [onFocusFinished] when a focus block just ended by itself. */
+    /** Lets timers move on. Tells [onTimerFinished] when a timer just ended by itself. */
     fun tick(now: Long) {
         val old = _session.value
         val new = old.update(now)
         if (new === old) return
-        _session.value = new
-        if (old.state is SessionState.Focus && new.state !is SessionState.Focus) onFocusFinished?.invoke(new)
+        set(new)
+        onTimerFinished?.invoke(new)
     }
+
+    private fun set(new: Session) {
+        val old = _session.value
+        _session.value = new
+        // A new break starts with a fresh quest; all ideas unlock again.
+        val newBreak = new.state as? SessionState.Break
+        if (newBreak != null && (old.state as? SessionState.Break)?.afterFocus != newBreak.afterFocus) {
+            _quest.value = null
+            _questDone.value = false
+        }
+    }
+
+    // ---------- break quest ----------
+
+    /** Sets the quest ("New quest" or "Pick my own"). Ignored once the phone was flipped. */
+    fun setQuest(quest: Quest?) {
+        if (_session.value.state is SessionState.Break && !isQuestLocked) _quest.value = quest
+    }
+
+    /** "Done ✓" after the break: counts the idea once for today. */
+    fun markQuestDone() {
+        if (_questDone.value) return
+        _questDone.value = true
+        val id = _quest.value?.ideaId ?: return
+        _doneToday.value = _doneToday.value + (id to (_doneToday.value[id] ?: 0) + 1)
+    }
+
+    // ---------- phone flip (break) ----------
+
+    fun onFaceDown(now: Long) = act(now) { phoneFaceDown(it) }
+    fun onPickedUp(now: Long) = act(now) { phonePickedUp(it) }
+
+    // ---------- screen off / on (focus) ----------
 
     /** Screen turned off: pause a running focus timer. */
     fun onScreenOff(now: Long) {
@@ -80,7 +130,10 @@ object SessionController {
     internal fun reset(plan: DayPlan) {
         _session.value = Session(plan)
         _nudge.value = false
+        _quest.value = null
+        _questDone.value = false
+        _doneToday.value = emptyMap()
         autoPausedAt = null
-        onFocusFinished = null
+        onTimerFinished = null
     }
 }

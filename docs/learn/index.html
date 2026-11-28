@@ -243,14 +243,27 @@ const STEPS = [
     tip: "A foreground service is a deal with Android: \"let my app keep running, and I'll show a notification so the user always knows\". That notification is the countdown you see."
   },
   {
-    short: "Break mode", title: "Break mode + flip your phone", status: "next",
-    what: "A mint break screen with a quest card. Flip your phone face down to start the countdown; a sound and vibration tell you when it's over.",
-    why: "Flipping the phone helps you really step away from the screen.",
+    short: "Break mode", title: "Break mode + flip your phone", status: "done", tested: false,
+    what: "A mint break screen with a quest card (🔄 New quest · Pick my own). Flip your phone face down to start the countdown, lift it to pause. A sound and vibration say when it's over; then \"Mochi is recharged! ⚡\" with Done ✓ and a small celebration.",
+    why: "Flipping the phone helps you really step away from the screen, and picking your own quest makes the break yours.",
     layers: ["Screens", "Brain", "Counter"],
-    preview: phone(`<div class="card">Stretch your arms up high and take 3 slow breaths.</div><div class="ring mint">😴</div><div class="s">Flip your phone to start</div><div class="s"><u>New quest</u> · <u>Skip</u></div>`, { bg: "#D8F5EA" })
+    before: phone(`<div class="t">Break time 🎋</div><div class="s">(placeholder)</div><div class="btn">Skip break</div>`, { tabs: 0 }),
+    after: phone(`<div class="t">Break time!</div><div class="card">Take 5 slow, deep breaths<br><u>🔄 New quest</u> · <u>Pick my own</u></div><div class="ring mint">😴</div><div class="s">Flip your phone to start · 05:00</div><div class="s"><u>Skip</u></div>`, { bg: "#D8F5EA", tabs: 0 }),
+    files: [
+      ["ui/home/BreakScreens.kt", "The mint Break screen (quest card, Pick my own cards, mint ring with Mochi waking up) and \"Mochi is recharged! ⚡\" with Done ✓ 🎉.", "new"],
+      ["timer/FlipDetector.kt", "Reads the motion sensor: face down for half a second = flipped, lifted = paused.", "new"],
+      ["timer/SessionController.kt", "Adds the quest, the lock after flipping, and \"done today ×N\" counts. Fresh quest every break."],
+      ["timer/TimerService.kt", "Listens for flips during a break and keeps the phone awake just for the break, so the end sound is on time."],
+      ["timer/Notifications.kt", "Break countdown in the notification and the \"Mochi is recharged! ⚡\" alert."],
+      ["ui/components/BreakIdeaCards.kt", "Cards show \"done today ×N\". On the Break screen they're pickable: tap → ✓, others lock."],
+      ["ui/home/HomeScreen.kt · HomeParts.kt · BreakBuddyApp.kt", "Connect the new screens, a mint version of the ring, and the quest buttons."],
+      ["AndroidManifest.xml", "Permission to keep the phone awake during a break."],
+      ["test/…/SessionControllerTest.kt", "3 new checks: flip/lift, quest lock after flipping, Done counted once and reset next break."]
+    ],
+    tip: "The accelerometer feels gravity. Face down, gravity pulls \"out of the back of the screen\", so the z value is about −9.8. That's how the phone knows it's flipped."
   },
   {
-    short: "AI quests", title: "AI break quests (hybrid)", status: "later",
+    short: "AI quests", title: "AI break quests (hybrid)", status: "next",
     what: "Gemini suggests a personal break quest. It runs on your phone when it can (Gemini Nano) and uses the cloud if not. A chip shows where it ran.",
     why: "This is the hackathon's main requirement: hybrid AI that prefers the device.",
     layers: ["AI helper", "Screens"],
