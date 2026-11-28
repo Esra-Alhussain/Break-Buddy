@@ -194,15 +194,22 @@ const STEPS = [
     tip: "DataStore is like a tiny notebook on your phone. The app writes your choices in it and reads them back every time it starts."
   },
   {
-    short: "Session brain", title: "Session logic (the brain)", status: "next",
+    short: "Session brain", title: "Session logic (the brain)", status: "done", testNote: "18 automatic tests pass",
     what: "The rules behind everything: the Home states, how energy drains and refills, and the day plan. Checked with automatic tests.",
     why: "If the rules are right and tested on their own, the screens built on top are much easier to get right.",
     layers: ["Brain"],
-    previewNote: "No screen changes in this step. This is the order the brain will follow:",
-    preview: `<div class="flow"><span>Ready</span><em>→</em><span class="f">Focus</span><em>→</em><span class="b">Break</span><em>→</em><span class="b">Break finished</span><em>→ … →</em><span>Day complete 🎋</span></div>`
+    before: `<p class="later-note">No rules yet: the app can't plan a day or count energy.</p>`,
+    after: `<div class="flow"><span>Ready</span><em>→</em><span class="f">Focus 🔋↓</span><em>→</em><span class="b">Break 🔋↑</span><em>→</em><span class="b">Break finished</span><em>→ … →</em><span>Day complete 🎋</span></div><p class="later-note" style="margin-top:10px">4h · 25 min → 10 focus blocks (last one 15 min) · 9 breaks · long after 3, 6, 9<br>Short breaks refill 100 → 85 → 70 · long break → 100 · skip → energy stays</p>`,
+    files: [
+      ["session/DayPlan.kt", "Turns your goal into focus blocks and breaks, in order. This is what the bamboo track will show.", "new"],
+      ["session/Energy.kt", "The energy math: drain during focus, refill after breaks, short or long.", "new"],
+      ["session/Session.kt", "The 5 states and the actions (start, pause, flip phone, skip). Time is passed in, so it also works in the background.", "new"],
+      ["test/…/DayPlanTest.kt · EnergyTest.kt · SessionTest.kt", "18 automatic checks that the rules do what the blueprint says.", "new"]
+    ],
+    tip: "The brain never looks at the clock itself. Screens tell it \"it's now 10:42\" and it answers what Mochi's energy is. That's why tests can jump through a whole day in a split second."
   },
   {
-    short: "Home + focus", title: "Home: Ready + Focus screens", status: "later",
+    short: "Home + focus", title: "Home: Ready + Focus screens", status: "next",
     what: "The real Home screen: an orange ring timer around Mochi, the battery icon, and the bamboo track showing your day. The test slider goes away.",
     why: "This is the screen you'll look at most. Mochi gets sleepier as the focus timer runs.",
     layers: ["Screens", "Brain"],
@@ -282,7 +289,7 @@ function render(n) {
     : `<h3>Files</h3><p class="later-note">The exact files are listed when we build this step.</p>`;
 
   panelEl.innerHTML = `
-    <span class="status ${s.status}">STEP ${n} · ${STATUS_TEXT[s.status]}${s.status === "done" ? (s.tested ? " · tested on phone" : " · waiting for your phone test") : ""}</span>
+    <span class="status ${s.status}">STEP ${n} · ${STATUS_TEXT[s.status]}${s.status === "done" ? (s.testNote ? " · " + s.testNote : s.tested ? " · tested on phone" : " · waiting for your phone test") : ""}</span>
     <h2>${s.title}</h2>
     <div class="why"><div><b>What we build</b>${s.what}</div><div><b>Why</b>${s.why}</div></div>
     <h3>Which parts of the app ${s.status === "done" ? "did we touch" : "will this touch"}?</h3>
