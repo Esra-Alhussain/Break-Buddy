@@ -69,6 +69,12 @@ Design reference: images in /design (Stitch). Match them.
 - Optional anonymous feedback about what users add (typed focus / own recharge items).
 - App tracking: the user picks their work apps; focus time counts only while those apps are open (uses Usage access).
 
+## Polish later (notes only; don't build until asked)
+- Settings: under each option, a short line explaining how it helps the user (e.g. "Long break every: more often = less tiredness").
+- Onboarding: make the introduction clearer and more helpful, so new users understand what the app does and why breaks matter.
+- Mochi animation on screens: Mochi gently moves (breathing/blinking) on onboarding and Home; screen 2 shows the drain-and-refill animation (also part of step 10).
+- Onboarding screen 1: subtitle "I'm your Focus Buddy!" under the title, with less empty space above Mochi. ✓ Done (commit c4f7376).
+
 ## Rules for the AI assistant
 - Do ONLY the step I ask for. Don't add features that aren't in this blueprint.
 - Before coding, list the files you'll create or change. Don't touch other files.
