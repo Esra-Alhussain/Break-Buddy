@@ -36,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -125,18 +126,18 @@ fun OnboardingScreen(onFinish: (UserSettings) -> Unit) {
             ) {
                 Text(if (last) "Let's start" else "Next", style = MaterialTheme.typography.labelLarge)
             }
-            if (last) {
-                // Skip = start without changing the recharge chips (keeps the defaults).
-                Text(
-                    "Skip",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable { finish(defaults.recharge) }
-                        .padding(horizontal = 16.dp, vertical = 6.dp)
-                )
-            }
+            // Skip = start without changing the recharge chips (keeps the defaults).
+            // It always takes up space (invisible on pages 1–3), so the button never moves.
+            Text(
+                "Skip",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .alpha(if (last) 1f else 0f)
+                    .clip(CircleShape)
+                    .clickable(enabled = last) { finish(defaults.recharge) }
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+            )
             PageDots(current = page)
         }
     }
@@ -144,8 +145,8 @@ fun OnboardingScreen(onFinish: (UserSettings) -> Unit) {
 
 @Composable
 private fun ColumnScope.WelcomePage() {
-    Mochi(progress = 0f, modifier = Modifier.align(Alignment.CenterHorizontally))
     Title("Hi! I'm Mochi 👋")
+    Mochi(progress = 0f, modifier = Modifier.align(Alignment.CenterHorizontally))
     Text(
         "Let's work smart on what you want to achieve today, without burning out.",
         style = MaterialTheme.typography.bodyLarge,
@@ -158,7 +159,7 @@ private fun ColumnScope.WelcomePage() {
 /** Static for now; the battery/leaf animation is added in step 10. */
 @Composable
 private fun ColumnScope.HowItWorksPage() {
-    Title("Focus drains. Breaks refill.")
+    Title("Focus drains.\nBreaks refill.")
     Mochi(progress = 0.5f, modifier = Modifier.align(Alignment.CenterHorizontally))
     Text(
         "Focus  ·  Energy drains  ·  Break refills",
@@ -272,6 +273,8 @@ private fun Title(text: String) {
         text,
         style = MaterialTheme.typography.displayMedium,
         textAlign = TextAlign.Center,
+        // Always 2 lines tall, so whatever comes below starts at the same height on every page.
+        minLines = 2,
         modifier = Modifier.fillMaxWidth()
     )
 }
