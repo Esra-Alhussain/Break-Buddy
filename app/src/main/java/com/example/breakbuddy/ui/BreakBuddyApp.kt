@@ -1,0 +1,138 @@
+package com.example.breakbuddy.ui
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.example.breakbuddy.MochiLottieTest
+import com.example.breakbuddy.R
+import com.example.breakbuddy.ui.theme.BreakBuddyTheme
+import com.example.breakbuddy.ui.theme.PeachSoft
+
+/** The 3 tabs in the bottom bar. */
+enum class Tab(val label: String, @DrawableRes val icon: Int) {
+    Home("Home", R.drawable.ic_nav_home),
+    Stats("Stats", R.drawable.ic_nav_stats),
+    Settings("Settings", R.drawable.ic_nav_settings)
+}
+
+/** The whole app: the current tab's screen on top, the bottom bar below. */
+@Composable
+fun BreakBuddyApp() {
+    // Which tab is open. "Saveable" = it survives rotating the phone.
+    var currentTab by rememberSaveable { mutableStateOf(Tab.Home) }
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = { BottomBar(currentTab = currentTab, onTabClick = { currentTab = it }) }
+    ) { innerPadding ->
+        val screenModifier = Modifier.padding(innerPadding)
+        when (currentTab) {
+            Tab.Home -> MochiLottieTest(modifier = screenModifier) // real Home comes in step 5
+            Tab.Stats -> EmptyTab("Stats", screenModifier) // filled in step 9
+            Tab.Settings -> EmptyTab("Settings", screenModifier) // filled in step 3
+        }
+    }
+}
+
+@Composable
+private fun BottomBar(currentTab: Tab, onTabClick: (Tab) -> Unit) {
+    // White bar (95% opaque) with a thin line on top, like the design.
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.95f))
+            .navigationBarsPadding() // stay above the phone's own gesture bar
+    ) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainer)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceAround
+        ) {
+            Tab.entries.forEach { tab ->
+                BottomBarItem(
+                    tab = tab,
+                    selected = tab == currentTab,
+                    onClick = { onTabClick(tab) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BottomBarItem(tab: Tab, selected: Boolean, onClick: () -> Unit) {
+    // Selected tab: orange icon + text inside a soft peach pill.
+    val contentColor =
+        if (selected) MaterialTheme.colorScheme.primary
+        else MaterialTheme.colorScheme.onSurfaceVariant
+
+    Column(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(if (selected) PeachSoft else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Icon(
+            painter = painterResource(tab.icon),
+            contentDescription = null, // the label below already says what it is
+            tint = contentColor,
+            modifier = Modifier.size(22.dp)
+        )
+        Text(
+            text = tab.label,
+            style = MaterialTheme.typography.labelSmall,
+            color = contentColor
+        )
+    }
+}
+
+/** Placeholder for tabs we haven't built yet. */
+@Composable
+private fun EmptyTab(title: String, modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Preview(showBackground = true, heightDp = 700)
+@Composable
+private fun BreakBuddyAppPreview() {
+    BreakBuddyTheme { BreakBuddyApp() }
+}

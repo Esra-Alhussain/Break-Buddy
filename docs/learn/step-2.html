@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Step 2 · Theme + bottom bar</title>
+<style>
+  :root {
+    --cream: #FFF8F0; --ink: #1D1B17; --muted: #58423C;
+    --orange: #EA6944; --primary: #A43716; --peach: #FFEDE8;
+    --mint: #7BD8B8; --mint-soft: #D8F5EA; --purple: #6650A4; --line: #EDE7DF;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--cream); color: var(--ink);
+    font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 48px; }
+  .tag {
+    display: inline-block; background: var(--orange); color: #fff;
+    font-weight: 800; font-size: 13px; padding: 4px 12px; border-radius: 99px;
+  }
+  h1 { font-size: 32px; margin: 10px 0 4px; }
+  h2 { font-size: 20px; margin: 36px 0 12px; }
+  .lead { color: var(--muted); margin: 0; }
+
+  /* Layers */
+  .layers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .layer {
+    border-radius: 18px; padding: 14px 8px; text-align: center;
+    background: #fff; border: 2px dashed var(--line); color: #b9aaa4;
+  }
+  .layer .emoji { font-size: 26px; display: block; filter: grayscale(1); opacity: .5; }
+  .layer b { display: block; font-size: 14px; }
+  .layer small { font-size: 12px; }
+  .layer.on { background: var(--peach); border: 2px solid var(--orange); color: var(--primary); }
+  .layer.on .emoji { filter: none; opacity: 1; }
+
+  /* Before / after phones */
+  .compare { display: flex; gap: 20px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .col { text-align: center; }
+  .col > b { display: block; margin-bottom: 8px; }
+  .arrow { font-size: 34px; color: var(--orange); font-weight: 800; }
+  .phone {
+    width: 190px; height: 340px; border-radius: 28px; border: 6px solid var(--ink);
+    overflow: hidden; display: flex; flex-direction: column; position: relative;
+  }
+  .screen { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+  .panda { font-size: 54px; }
+  .label { font-size: 13px; font-weight: 700; }
+  .slider { width: 70%; height: 6px; border-radius: 6px; position: relative; }
+  .slider::after {
+    content: ""; position: absolute; left: 60%; top: -5px;
+    width: 16px; height: 16px; border-radius: 50%; background: inherit; filter: brightness(.8);
+  }
+  .before { background: #fff; }
+  .before .label { font-family: Arial, sans-serif; color: #333; }
+  .before .slider { background: linear-gradient(90deg, var(--purple) 60%, #E8DEF8 60%); }
+  .before .slider::after { background: var(--purple); filter: none; }
+  .before .nothing { position: absolute; bottom: 10px; width: 100%; font-size: 11px; color: #aaa; }
+  .after { background: var(--cream); }
+  .after .label { font-family: "Nunito", "Segoe UI Rounded", sans-serif; color: var(--ink); font-weight: 800; }
+  .after .slider { background: linear-gradient(90deg, var(--orange) 60%, var(--peach) 60%); }
+  .after .slider::after { background: var(--orange); filter: none; }
+  .bar {
+    background: #fff; border-top: 1px solid var(--line);
+    display: flex; justify-content: space-around; padding: 6px 4px;
+  }
+  .tab { font-size: 10px; font-weight: 800; color: var(--muted); padding: 3px 9px; border-radius: 99px; text-align: center; }
+  .tab i { display: block; font-style: normal; font-size: 14px; }
+  .tab.sel { background: var(--peach); color: var(--primary); }
+  .swatches { display: flex; gap: 8px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+  .sw { font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 99px; }
+
+  /* Files */
+  .files { display: grid; gap: 10px; }
+  .file {
+    background: #fff; border-radius: 16px; padding: 12px 16px;
+    border-left: 6px solid var(--orange);
+  }
+  .file.mint { border-left-color: var(--mint); }
+  .file.gray { border-left-color: #cfc6c1; }
+  .file code { font-weight: 700; font-size: 14px; color: var(--primary); }
+  .file p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+  .new { background: var(--mint-soft); color: #006B54; font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 99px; margin-left: 6px; }
+  .tip { margin-top: 28px; background: var(--mint-soft); border-radius: 18px; padding: 14px 18px; font-size: 15px; }
+  @media (max-width: 600px) { .layers { grid-template-columns: repeat(3, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <span class="tag">STEP 2 of 10</span>
+  <h1>🎨 Theme + bottom bar</h1>
+  <p class="lead">The app now uses Mochi's own colors and fonts, and you can switch between Home, Stats and Settings.</p>
+
+  <h2>Which parts of the app did we touch?</h2>
+  <div class="layers">
+    <div class="layer on"><span class="emoji">📱</span><b>Screens</b><small>what you see</small></div>
+    <div class="layer"><span class="emoji">🧠</span><b>Brain</b><small>session rules</small></div>
+    <div class="layer"><span class="emoji">💾</span><b>Storage</b><small>saved settings</small></div>
+    <div class="layer"><span class="emoji">⏱️</span><b>Counter</b><small>background timer</small></div>
+    <div class="layer"><span class="emoji">✨</span><b>AI helper</b><small>break quests</small></div>
+  </div>
+
+  <h2>Before → After</h2>
+  <div class="compare">
+    <div class="col">
+      <b>Before (step 1)</b>
+      <div class="phone before">
+        <div class="screen">
+          <div class="panda">🐼</div>
+          <div class="label">Mochi's energy: 60%</div>
+          <div class="slider"></div>
+        </div>
+        <div class="nothing">no tabs · default purple · plain font</div>
+      </div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="col">
+      <b>After (step 2)</b>
+      <div class="phone after">
+        <div class="screen">
+          <div class="panda">🐼</div>
+          <div class="label">Mochi's energy: 60%</div>
+          <div class="slider"></div>
+        </div>
+        <div class="bar">
+          <div class="tab sel"><i>🏠</i>Home</div>
+          <div class="tab"><i>📊</i>Stats</div>
+          <div class="tab"><i>⚙️</i>Settings</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="swatches">
+    <span class="sw" style="background:#FFF8F0;border:1px solid #EDE7DF">Cream background</span>
+    <span class="sw" style="background:#EA6944;color:#fff">Red-panda orange</span>
+    <span class="sw" style="background:#7BD8B8">Mint</span>
+    <span class="sw" style="background:#FFEDE8;color:#A43716">Peach pill</span>
+    <span class="sw" style="background:#fff">Aa Nunito + Reddit Sans</span>
+  </div>
+
+  <h2>What changed, file by file</h2>
+  <div class="files">
+    <div class="file"><code>ui/theme/Color.kt</code><p>Swapped the default purple for every color in Mochi's design (cream, orange, mint, peach…).</p></div>
+    <div class="file"><code>ui/theme/Theme.kt</code><p>Puts those colors into one theme that the whole app uses. Light mode only, like the design.</p></div>
+    <div class="file"><code>ui/theme/Type.kt</code><p>Text styles: Nunito for headlines and buttons, Reddit Sans for normal text, at the design's sizes.</p></div>
+    <div class="file mint"><code>res/font/nunito.ttf · reddit_sans.ttf</code><span class="new">NEW</span><p>The two free Google font files, packed inside the app so they work offline.</p></div>
+    <div class="file mint"><code>res/drawable/ic_nav_*.xml</code><span class="new">NEW</span><p>Three small icons for the tabs: house, bar chart, gear.</p></div>
+    <div class="file mint"><code>ui/BreakBuddyApp.kt</code><span class="new">NEW</span><p>The app's frame: it shows the open tab on top and the bottom bar below, and remembers which tab you picked.</p></div>
+    <div class="file"><code>MainActivity.kt</code><p>Now opens BreakBuddyApp. The Mochi slider test lives in the Home tab until step 5.</p></div>
+    <div class="file gray"><code>CLAUDE.md</code><p>New rules: explain each step first, and make a page like this one after every step.</p></div>
+  </div>
+
+  <div class="tip">💡 <b>Big idea:</b> a <i>theme</i> is like a paint box shared by the whole app. Every screen we build next picks colors and fonts from it, so everything matches automatically.</div>
+</main>
+</body>
+</html>
