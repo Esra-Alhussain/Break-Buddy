@@ -61,23 +61,28 @@ Design reference: images in /design (Stitch). Match them.
 6. Background timer: foreground service, "Time for a break" notification + sound.
    - Auto-pause: the focus timer pauses when the screen turns off and continues when it turns back on.
    - Nudge: if the screen was off for 10+ minutes, show "Welcome back! Still working?" with Yes (continue) and No (stop the session).
+6b. Mochi animations: breathing, blinking, smooth transitions between tired and recharged; plus the onboarding screen 2 drain-and-refill animation.
 7. Break mode + flip detection + end sound + Break finished state.
    - Break screen shows the AI quest card with "🔄 New quest" and "Pick my own".
    - "Pick my own" uses the same BreakIdeaCards with pickable = true: tap a card → ✓, it becomes the quest, and the others lock until the next break.
    - To change the pick, tap it again (the others unlock). This works until the phone is flipped; then everything locks.
    - When the break ends, "Done ✓" shows a small celebration and that idea shows "done today ×N". The next break unlocks all ideas again.
 8. Firebase setup + AI quests (hybrid) + fallback list + App Check + AI chip.
+   - "Mochi talks": a speech bubble near Mochi on Home with short personal lines made by on-device AI (hybrid, cloud fallback), based on time of day, focus type, progress toward the goal, and state (starting, mid-focus, back from break, near goal). Max 1 short sentence. Built-in lines as fallback.
 9. Stats screen + streak.
-10. Day complete + onboarding animation + polish + README (what it does, how hybrid AI works, how to run) + LICENSE (Apache-2.0).
+10. Day complete + polish + README (what it does, how hybrid AI works, how to run) + LICENSE (Apache-2.0).
+
+Build order from now: 8 → 7 → 6 → 6b (animations) → 9 → 10. (Steps 6 and 7 are already built; after 8 we come back to them for fixes and phone testing.)
 
 ## Later (not for the hackathon build)
 - Optional anonymous feedback about what users add (typed focus / own recharge items).
 - App tracking: the user picks their work apps; focus time counts only while those apps are open (uses Usage access).
+- Detect social media apps and auto-pause the focus timer while they're open.
 
 ## Polish later (notes only; don't build until asked)
 - Settings: under each option, a short line explaining how it helps the user (e.g. "Long break every: more often = less tiredness").
 - Onboarding: make the introduction clearer and more helpful, so new users understand what the app does and why breaks matter.
-- Mochi animation on screens: Mochi gently moves (breathing/blinking) on onboarding and Home; screen 2 shows the drain-and-refill animation (also part of step 10).
+- Mochi animation on screens: now its own step, 6b.
 - Bamboo track: nicer, more interactive leaves.
 - Onboarding screen 1: subtitle "I'm your Focus Buddy!" under the title, with less empty space above Mochi. ✓ Done (commit c4f7376).
 
