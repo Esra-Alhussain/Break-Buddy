@@ -70,3 +70,9 @@ Design reference: images in /design (Stitch). Match them.
 - No API keys or secrets in git. English UI.
 - Before each step, explain simply what we're building and why. After coding, explain each changed file in 1–2 lines.
 - After each step, update the progress page docs/learn/index.html: it has one tab per step (1–10). Fill in that step's tab: which app layers it touched (Screens, Brain, Storage, Counter, AI helper), a before/after picture of what changed on screen, and each changed file in 1–2 simple lines. Mark it done and mark the next step "Up next". Keep it short and colorful. Then commit, push, republish the online copy and send me the link.
+
+## Saving tokens
+- Keep replies short: file list, a few simple lines of explanation, then test steps.
+- Progress page: edit only the current step's entry in the STEPS array, never rewrite the whole page.
+- Design: use design/stitch_break_buddy_mobile_app/break_buddy_design_system.md and screen.png images. Never read the big code.html files whole (they hold embedded images); only grep small parts.
+- Read only the files the step needs.
