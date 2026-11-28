@@ -164,7 +164,7 @@ fun SettingsScreen(
                 )
             }
             Text(
-                "Mochi reads its lines aloud, on your phone. Quiet when your phone is on silent.",
+                "Mochi reads its lines aloud with your phone's voice. You can also tap 🔊 on Mochi's bubble.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

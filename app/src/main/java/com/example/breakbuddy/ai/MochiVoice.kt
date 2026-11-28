@@ -1,26 +1,26 @@
 package com.example.breakbuddy.ai
 
 import android.content.Context
-import android.media.AudioManager
+import android.content.pm.PackageManager
 import android.speech.tts.TextToSpeech
+import android.speech.tts.Voice
 import android.util.Log
 import java.util.Locale
 
 /**
- * Mochi's voice: Android's built-in TextToSpeech (works offline, on the device).
- * Slightly higher pitch + friendly speed. Stays quiet when the phone is on silent or vibrate.
+ * Mochi's voice: the phone's built-in text-to-speech (on the device).
+ * Speaks in every phone mode; only the 🔊/🔇 button or the Settings switch turns it off.
+ * Picks the most natural-sounding English voice installed (Google's engine if available).
  */
 object MochiVoice {
+    private const val TAG = "MochiVoice"
+    private const val GOOGLE_TTS = "com.google.android.tts"
+
     private var tts: TextToSpeech? = null
     private var ready = false
     private var pending: String? = null // a line that arrived before the voice engine was ready
 
     fun speak(context: Context, text: String) {
-        val audio = context.getSystemService(AudioManager::class.java)
-        if (audio?.ringerMode != AudioManager.RINGER_MODE_NORMAL) { // silent / vibrate → no voice
-            Log.i("MochiVoice", "Skipped: phone is on silent or vibrate")
-            return
-        }
         val spoken = stripEmojis(text)
         if (spoken.isBlank()) return
         if (!ready) {
@@ -38,22 +38,42 @@ object MochiVoice {
 
     private fun init(appContext: Context) {
         if (tts != null) return
-        tts = TextToSpeech(appContext) { status ->
-            Log.i("MochiVoice", if (status == TextToSpeech.SUCCESS) "Voice engine ready" else "Voice engine failed ($status)")
+        // Google's speech engine usually sounds much more human than the basic one.
+        val engine = if (isInstalled(appContext, GOOGLE_TTS)) GOOGLE_TTS else null
+        tts = TextToSpeech(appContext, { status ->
+            Log.i(TAG, if (status == TextToSpeech.SUCCESS) "Voice engine ready (${engine ?: "phone default"})" else "Voice engine failed ($status)")
             if (status != TextToSpeech.SUCCESS) return@TextToSpeech
             tts?.apply {
                 language = Locale.US
-                // Prefer a voice that works without internet.
-                voices?.filter { it.locale.language == "en" && !it.isNetworkConnectionRequired }
-                    ?.minByOrNull { it.latency }
-                    ?.let { voice = it }
-                setPitch(1.35f) // a bit higher: small red panda
-                setSpeechRate(1.05f) // friendly, not rushed
+                bestVoice(voices)?.let {
+                    voice = it
+                    Log.i(TAG, "Voice: ${it.name} (quality ${it.quality})")
+                }
+                setPitch(1.1f) // just a little brighter, still natural
+                setSpeechRate(0.95f) // calm and friendly
             }
             ready = true
             pending?.let { tts?.speak(it, TextToSpeech.QUEUE_FLUSH, null, "mochi") }
             pending = null
-        }
+        }, engine)
+    }
+
+    /** Highest quality English voice that is installed; voices stored on the phone first (work offline). */
+    private fun bestVoice(voices: Set<Voice>?): Voice? = voices.orEmpty()
+        .filter { it.locale.language == "en" }
+        .filterNot { it.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) == true }
+        .sortedWith(
+            compareByDescending<Voice> { it.quality }
+                .thenBy { it.isNetworkConnectionRequired } // on-device first
+                .thenBy { if (it.locale.country == "US") 0 else 1 }
+        )
+        .firstOrNull()
+
+    private fun isInstalled(context: Context, pkg: String): Boolean = try {
+        context.packageManager.getPackageInfo(pkg, 0)
+        true
+    } catch (e: PackageManager.NameNotFoundException) {
+        false
     }
 }
 
