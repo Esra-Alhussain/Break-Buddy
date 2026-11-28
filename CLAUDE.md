@@ -61,6 +61,10 @@ Design reference: images in /design (Stitch). Match them.
    - Auto-pause: the focus timer pauses when the screen turns off and continues when it turns back on.
    - Nudge: if the screen was off for 10+ minutes, show "Welcome back! Still working?" with Yes (continue) and No (stop the session).
 7. Break mode + flip detection + end sound + Break finished state.
+   - Break screen shows the AI quest card with "🔄 New quest" and "Pick my own".
+   - "Pick my own" opens a sheet of the user's break ideas as big tappable cards (icon, name, short example). Tapping one makes it the quest.
+   - The quest can be changed until the phone is flipped; then it locks.
+   - When the break ends, "Done ✓" shows a small celebration and that idea shows "done today ×N". The next break unlocks all ideas again.
 8. Firebase setup + AI quests (hybrid) + fallback list + App Check + AI chip.
 9. Stats screen + streak.
 10. Day complete + onboarding animation + polish + README (what it does, how hybrid AI works, how to run) + LICENSE (Apache-2.0).
@@ -73,6 +77,7 @@ Design reference: images in /design (Stitch). Match them.
 - Settings: under each option, a short line explaining how it helps the user (e.g. "Long break every: more often = less tiredness").
 - Onboarding: make the introduction clearer and more helpful, so new users understand what the app does and why breaks matter.
 - Mochi animation on screens: Mochi gently moves (breathing/blinking) on onboarding and Home; screen 2 shows the drain-and-refill animation (also part of step 10).
+- Bamboo track: nicer, more interactive leaves.
 - Onboarding screen 1: subtitle "I'm your Focus Buddy!" under the title, with less empty space above Mochi. ✓ Done (commit c4f7376).
 
 ## Rules for the AI assistant

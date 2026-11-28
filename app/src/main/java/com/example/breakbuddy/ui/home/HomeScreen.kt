@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -36,17 +35,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.breakbuddy.data.Recharge
 import com.example.breakbuddy.data.UserSettings
 import com.example.breakbuddy.session.DayPlan
 import com.example.breakbuddy.session.Session
 import com.example.breakbuddy.session.SessionState
-import com.example.breakbuddy.ui.components.icon
 import com.example.breakbuddy.ui.theme.BreakBuddyTheme
 import com.example.breakbuddy.ui.theme.MintSoft
 import java.util.Calendar
@@ -118,7 +114,8 @@ private fun RingHome(
 
     Column(modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 24.dp),
+            // bottom padding = breathing room above the big button
+            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 24.dp, bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -149,18 +146,12 @@ private fun RingHome(
 
             BambooTrack(plan, session.blockFill(now), upcomingBlock = block, showMarker = focus != null)
 
-            // What's next, in words
+            // What's next, updated live as the minutes go by
             val minsLeft = ((remainingMs + MINUTE_MS - 1) / MINUTE_MS).toInt()
-            Text(
-                when {
-                    nextBreak == null -> "Last round! Day complete in $minsLeft min 🎋"
-                    focus == null -> "Next break after $minsLeft min · 🍃 ${nextBreak.minutes} min"
-                    else -> "Next break in $minsLeft min · 🍃 ${nextBreak.minutes} min"
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            ComingUpCard(
+                if (nextBreak == null) "Next: Day complete in $minsLeft min 🎋"
+                else "Next: ${nextBreak.label()} in $minsLeft min 🍃"
             )
-            ComingUpCard(if (nextBreak == null) "Coming up: Day complete 🎋" else "Coming up: ${nextBreak.label()} 🍃")
 
             val doneMs = session.focusedMs(now)
             Text(
@@ -275,42 +266,29 @@ private fun SmallTextButton(text: String, onClick: () -> Unit) {
     }
 }
 
-/** "Mochi's break ideas for you:" + mint icons of your recharge chips + a pencil that opens Settings. */
+/** Compact pill "Break ideas: 5 ✏️". Tapping it opens Settings. */
 @Composable
 private fun BreakIdeasRow(settings: UserSettings, onEdit: () -> Unit) {
-    val icons: List<ImageVector> =
-        Recharge.entries.filter { it in settings.recharge }.map { it.icon } +
-            settings.customRecharge.filter { it in settings.customRechargeOn }.map { Icons.Filled.Eco }
+    val count = settings.recharge.size + settings.customRecharge.count { it in settings.customRechargeOn }
     Row(
         modifier = Modifier
-            .fillMaxWidth()
-            .shadow(4.dp, CircleShape)
+            .shadow(2.dp, CircleShape)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .clickable(onClick = onEdit)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            "Mochi's break ideas for you:",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
+            "Break ideas: $count",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        icons.take(5).forEach { icon ->
-            Box(Modifier.size(24.dp).clip(CircleShape).background(MintSoft), contentAlignment = Alignment.Center) {
-                Icon(icon, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(14.dp))
-            }
-        }
-        Box(
-            Modifier.size(28.dp).clip(CircleShape).clickable(onClick = onEdit),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                Icons.Outlined.Edit, contentDescription = "Edit break ideas",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp)
-            )
-        }
+        Icon(
+            Icons.Outlined.Edit, contentDescription = "Edit break ideas",
+            tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp)
+        )
     }
 }
 
