@@ -40,4 +40,14 @@ class BuiltInTextTest {
     fun builtIn_hasALineForEveryMoment() {
         MochiMoment.entries.forEach { assertTrue(BuiltInText.line(it).isNotBlank()) }
     }
+
+    @Test
+    fun builtIn_neverRepeatsTheLastLine() {
+        var last: String? = null
+        repeat(50) {
+            val line = BuiltInText.line(MochiMoment.MidFocus, avoid = last)
+            assertTrue(line != last)
+            last = line
+        }
+    }
 }

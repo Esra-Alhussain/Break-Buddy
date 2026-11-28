@@ -77,7 +77,9 @@ object BuiltInText {
         MochiMoment.NearGoal to listOf("Almost there!", "So close to today's goal!", "Just a little more, you've got this.")
     )
 
-    fun line(moment: MochiMoment): String = lines.getValue(moment).random()
+    /** A built-in line for the moment, never the same as [avoid] (the last line shown). */
+    fun line(moment: MochiMoment, avoid: String? = null): String =
+        lines.getValue(moment).filter { it != avoid }.random()
 }
 
 /**

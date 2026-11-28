@@ -6,6 +6,7 @@ import com.google.firebase.ai.InferenceMode
 import com.google.firebase.ai.InferenceSource
 import com.google.firebase.ai.OnDeviceConfig
 import com.google.firebase.ai.ai
+import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ondevice.FirebaseAIOnDevice
 import com.google.firebase.ai.ondevice.OnDeviceModelStatus
 import com.google.firebase.ai.type.GenerativeBackend
@@ -42,6 +43,37 @@ object MochiAi {
             },
             onDeviceConfig = OnDeviceConfig(mode = InferenceMode.PREFER_ON_DEVICE, maxOutputTokens = 100, temperature = 0.9f)
         )
+    }
+
+    // Mochi's lines use a more creative model (higher temperature) than quests, for variety.
+    private val lineModel by lazy {
+        Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
+            modelName = CLOUD_MODEL,
+            generationConfig = generationConfig {
+                maxOutputTokens = 60
+                temperature = 1.2f
+            },
+            onDeviceConfig = OnDeviceConfig(mode = InferenceMode.PREFER_ON_DEVICE, maxOutputTokens = 60, temperature = 1.2f)
+        )
+    }
+
+    /** A different mood each time, so Mochi doesn't sound the same. */
+    private val lineStyles = listOf(
+        "playful and a little silly",
+        "cozy and calm",
+        "proud of the user",
+        "curious, ask a tiny friendly question",
+        "with a small bamboo or snack joke",
+        "sleepy-cute red panda",
+        "cheerful sports-coach energy, but gentle",
+        "short and sweet, like a sticky note"
+    )
+
+    /** Mochi's last lines (AI or built-in), so it doesn't repeat itself. */
+    private val recentLines = ArrayDeque<String>()
+    private fun remember(line: String) {
+        recentLines.addLast(line)
+        while (recentLines.size > 6) recentLines.removeFirst()
     }
 
     /** At app start: if the phone can run Gemini Nano but hasn't downloaded it yet, start the download. */
@@ -96,20 +128,27 @@ object MochiAi {
             MochiMoment.BackFromBreak -> "the user just came back from a break"
             MochiMoment.NearGoal -> "the user is close to today's goal"
         }
+        val avoid = if (recentLines.isEmpty()) "" else
+            "Do not repeat or closely copy any of these earlier lines: ${recentLines.joinToString(" | ")}"
         val prompt = """
             You are Mochi, a warm red panda buddy in a focus app.
             Write ONE short sentence (at most 10 words) to the user. Moment: $momentText.
             It is ${timeOfDay()}. They are focusing on: $focus. Progress: $minutesFocused of $goalMinutes minutes today.
-            Rules: friendly and encouraging, no medical or health claims, no hashtags, at most one emoji.
+            Style this time: ${lineStyles.random()}.
+            $avoid
+            Rules: friendly and encouraging, no medical or health claims, no hashtags, at most one emoji (never 🐼, Mochi is a red panda).
             Reply with only the sentence.
         """.trimIndent()
-        return ask(prompt, maxChars = 70) ?: AiText(BuiltInText.line(moment), AiSource.BuiltIn)
+        val result = ask(prompt, maxChars = 70, useModel = lineModel)
+            ?: AiText(BuiltInText.line(moment, avoid = recentLines.lastOrNull()), AiSource.BuiltIn)
+        remember(result.text)
+        return result
     }
 
     /** Asks the hybrid model. Returns null if it fails, times out, or gives nothing usable. */
-    private suspend fun ask(prompt: String, maxChars: Int): AiText? = try {
+    private suspend fun ask(prompt: String, maxChars: Int, useModel: GenerativeModel = model): AiText? = try {
         withTimeout(TIMEOUT_MS) {
-            val response = model.generateContent(prompt)
+            val response = useModel.generateContent(prompt)
             val text = cleanAiText(response.text, maxChars) ?: return@withTimeout null
             val source = if (response.inferenceSource == InferenceSource.ON_DEVICE) AiSource.OnDevice else AiSource.Cloud
             Log.i(TAG, "AI ($source): $text")
