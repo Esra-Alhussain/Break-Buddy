@@ -69,4 +69,4 @@ Design reference: images in /design (Stitch). Match them.
 - Explain in simple words; I'm still learning Android.
 - No API keys or secrets in git. English UI.
 - Before each step, explain simply what we're building and why. After coding, explain each changed file in 1–2 lines.
-- After each step, create a simple visual HTML page in docs/learn/ (e.g. step-2.html) showing: which app layers the step touched (Screens, Brain, Storage, Counter, AI helper), a before/after picture of what changed on screen, and each changed file in 1–2 simple lines. Keep it short and colorful. Then tell me how to open it.
+- After each step, update the progress page docs/learn/index.html: it has one tab per step (1–10). Fill in that step's tab: which app layers it touched (Screens, Brain, Storage, Counter, AI helper), a before/after picture of what changed on screen, and each changed file in 1–2 simple lines. Mark it done and mark the next step "Up next". Keep it short and colorful. Then commit, push, republish the online copy and send me the link.

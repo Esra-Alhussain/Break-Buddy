@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Break Buddy Progress</title>
+<style>
+  /* Layout: header with overall progress → scrollable step tabs → one panel per step. */
+  :root {
+    --cream: #FFF8F0; --card: #FFFFFF; --ink: #1D1B17; --muted: #58423C; --line: #EDE7DF;
+    --orange: #EA6944; --primary: #A43716; --peach: #FFEDE8;
+    --mint: #7BD8B8; --mint-soft: #D8F5EA; --mint-ink: #006B54; --gray: #CFC6C1;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--cream); color: var(--ink); font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 880px; margin: 0 auto; padding: 28px 20px 48px; }
+  h1 { font-size: 30px; margin: 0 0 4px; text-wrap: balance; }
+  h2 { font-size: 24px; margin: 6px 0 6px; text-wrap: balance; }
+  h3 { font-size: 17px; margin: 26px 0 10px; }
+  .lead { color: var(--muted); margin: 0; }
+
+  /* Overall progress */
+  .overall { display: flex; align-items: center; gap: 12px; margin: 16px 0 18px; font-weight: 700; font-size: 14px; color: var(--muted); }
+  .meter { flex: 1; height: 12px; background: var(--card); border-radius: 99px; overflow: hidden; border: 1px solid var(--line); }
+  .meter span { display: block; height: 100%; background: linear-gradient(90deg, var(--orange), var(--mint)); border-radius: 99px; }
+
+  /* Step tabs */
+  .tabs { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: thin; }
+  .tabbtn {
+    flex: 0 0 auto; border: 2px solid var(--line); background: var(--card); color: var(--muted);
+    border-radius: 99px; padding: 6px 14px 6px 8px; font: inherit; font-size: 14px; font-weight: 700;
+    display: flex; align-items: center; gap: 8px; cursor: pointer;
+  }
+  .tabbtn .num { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: var(--line); color: var(--muted); }
+  .tabbtn.done .num { background: var(--mint); color: var(--ink); }
+  .tabbtn.next .num { background: var(--orange); color: #fff; }
+  .tabbtn[aria-selected="true"] { border-color: var(--orange); background: var(--peach); color: var(--primary); }
+  .tabbtn:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+  /* Panel */
+  .panel { background: var(--card); border-radius: 24px; padding: 22px; margin-top: 6px; }
+  .status { display: inline-block; font-size: 12px; font-weight: 800; padding: 3px 12px; border-radius: 99px; letter-spacing: .3px; }
+  .status.done { background: var(--mint-soft); color: var(--mint-ink); }
+  .status.next { background: var(--orange); color: #fff; }
+  .status.later { background: var(--line); color: var(--muted); }
+  .why { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .why div { background: var(--cream); border-radius: 16px; padding: 12px 14px; font-size: 15px; }
+  .why b { display: block; font-size: 13px; color: var(--primary); }
+
+  /* Layers */
+  .layers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .layer { border-radius: 16px; padding: 10px 6px; text-align: center; border: 2px dashed var(--line); color: #b9aaa4; }
+  .layer .e { font-size: 22px; display: block; filter: grayscale(1); opacity: .45; }
+  .layer b { display: block; font-size: 13px; }
+  .layer small { font-size: 11px; }
+  .layer.on { background: var(--peach); border: 2px solid var(--orange); color: var(--primary); }
+  .layer.on .e { filter: none; opacity: 1; }
+
+  /* Phones */
+  .compare { display: flex; gap: 18px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .col { text-align: center; }
+  .col > b { display: block; margin-bottom: 8px; font-size: 14px; }
+  .arrow { font-size: 30px; color: var(--orange); font-weight: 800; }
+  .phone {
+    width: 180px; height: 320px; border-radius: 26px; border: 6px solid var(--ink);
+    overflow: hidden; display: flex; flex-direction: column; background: var(--cream);
+  }
+  .screen { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; padding: 10px; text-align: center; }
+  .big { font-size: 46px; line-height: 1; }
+  .t { font-size: 13px; font-weight: 800; }
+  .t.plain { font-family: Arial, sans-serif; font-weight: 400; }
+  .s { font-size: 10px; color: var(--muted); }
+  .btn { background: var(--orange); color: #fff; font-size: 10px; font-weight: 800; padding: 5px 14px; border-radius: 99px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; }
+  .chip { font-size: 9px; font-weight: 700; padding: 2px 7px; border-radius: 99px; background: var(--card); border: 1px solid var(--line); }
+  .chip.on { background: var(--peach); border-color: var(--orange); color: var(--primary); }
+  .slider { width: 70%; height: 6px; border-radius: 6px; background: linear-gradient(90deg, var(--orange) 60%, var(--peach) 60%); position: relative; }
+  .slider::after { content: ""; position: absolute; left: 56%; top: -5px; width: 16px; height: 16px; border-radius: 50%; background: var(--orange); }
+  .ring { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; font-size: 40px; border: 7px solid var(--peach); border-top-color: var(--orange); border-right-color: var(--orange); }
+  .ring.mint { border-color: var(--mint-soft); border-top-color: var(--mint-ink); border-left-color: var(--mint-ink); }
+  .track { width: 85%; height: 10px; border-radius: 99px; background: linear-gradient(90deg, #8BC34A 45%, #E7E2DA 45%); position: relative; }
+  .track::after { content: "🐼"; position: absolute; left: 38%; top: -9px; font-size: 14px; }
+  .card { background: var(--card); border-radius: 12px; padding: 7px 9px; font-size: 10px; width: 92%; text-align: left; }
+  .ai { display: inline-block; font-size: 8px; font-weight: 800; background: var(--mint-soft); color: var(--mint-ink); padding: 1px 6px; border-radius: 99px; margin-bottom: 3px; }
+  .bars { display: flex; align-items: flex-end; gap: 5px; height: 60px; }
+  .bars i { width: 12px; background: var(--mint); border-radius: 4px 4px 0 0; }
+  .bars i.today { background: var(--orange); }
+  .notif { background: rgba(255,255,255,.95); border-radius: 12px; padding: 7px 9px; font-size: 10px; text-align: left; width: 92%; }
+  .bar { background: var(--card); border-top: 1px solid var(--line); display: flex; justify-content: space-around; padding: 5px 4px; }
+  .tab { font-size: 9px; font-weight: 800; color: var(--muted); padding: 2px 8px; border-radius: 99px; }
+  .tab i { display: block; font-style: normal; font-size: 13px; }
+  .tab.sel { background: var(--peach); color: var(--primary); }
+  .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; }
+  .flow span { padding: 8px 14px; border-radius: 99px; background: var(--cream); border: 2px solid var(--line); }
+  .flow .f { background: var(--peach); border-color: var(--orange); color: var(--primary); }
+  .flow .b { background: var(--mint-soft); border-color: var(--mint); color: var(--mint-ink); }
+  .flow em { color: var(--orange); font-style: normal; }
+
+  /* Files */
+  .files { display: grid; gap: 8px; }
+  .file { background: var(--cream); border-radius: 14px; padding: 10px 14px; border-left: 6px solid var(--orange); }
+  .file.new { border-left-color: var(--mint); }
+  .file.gray { border-left-color: var(--gray); }
+  .file code { font-weight: 700; font-size: 14px; color: var(--primary); word-break: break-word; }
+  .file p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+  .newtag { background: var(--mint-soft); color: var(--mint-ink); font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 99px; margin-left: 6px; }
+  .later-note { background: var(--cream); border-radius: 14px; padding: 12px 14px; color: var(--muted); font-size: 14px; }
+  .tip { margin-top: 22px; background: var(--mint-soft); border-radius: 16px; padding: 12px 16px; font-size: 15px; }
+  @media (max-width: 600px) {
+    .layers { grid-template-columns: repeat(3, 1fr); }
+    .why { grid-template-columns: 1fr; }
+    .panel { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>🐼 Break Buddy progress</h1>
+  <p class="lead">One tab per build step. Done steps show what changed; later steps show what's coming.</p>
+  <div class="overall"><div class="meter"><span id="meterFill"></span></div><span id="meterText"></span></div>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <section class="panel" role="tabpanel" id="panel"></section>
+</main>
+
+<script>
+// ---------- little helpers to draw the phone pictures ----------
+const tabBar = sel => `<div class="bar">${[["🏠","Home"],["📊","Stats"],["⚙️","Settings"]]
+  .map(([i,l],n) => `<div class="tab${n===sel?" sel":""}"><i>${i}</i>${l}</div>`).join("")}</div>`;
+const phone = (body, opts = {}) =>
+  `<div class="phone" style="${opts.bg ? "background:"+opts.bg : ""}"><div class="screen">${body}</div>${opts.tabs !== undefined ? tabBar(opts.tabs) : ""}</div>`;
+
+const LAYERS = [
+  ["Screens", "📱", "what you see"],
+  ["Brain", "🧠", "session rules"],
+  ["Storage", "💾", "saved data"],
+  ["Counter", "⏱️", "background timer"],
+  ["AI helper", "✨", "break quests"]
+];
+
+// ---------- the 10 steps ----------
+const STEPS = [
+  {
+    short: "Mochi test", title: "Lottie test: Mochi wakes and sleeps", status: "done",
+    what: "Added Mochi's animation file to the app, plus a temporary slider that moves Mochi from awake to asleep.",
+    why: "To prove the animation works on your phone before we build anything around it.",
+    layers: ["Screens"],
+    before: phone(`<div class="t plain">Hello Android!</div>`, { bg: "#fff" }),
+    after: phone(`<div class="big">🐼</div><div class="t plain">Mochi's energy: 60%</div><div class="slider"></div>`),
+    files: [
+      ["app/build.gradle.kts · gradle/libs.versions.toml", "Added the Lottie library, which plays animation files made by designers."],
+      ["res/raw/buddy.json", "Mochi's animation: 180 frames from awake to asleep.", "new"],
+      ["MainActivity.kt", "A test screen: Mochi + a slider. The slider picks the animation frame instead of playing it."],
+      ["CLAUDE.md", "The project blueprint: screens, energy rules and the 10 build steps.", "new"],
+      [".idea/…", "Android Studio's own settings files (made automatically).", "gray"]
+    ],
+    tip: "Mochi's animation is never \"played\" in focus mode. We jump to the frame that matches the energy, like scrubbing a video."
+  },
+  {
+    short: "Theme + tabs", title: "Theme + bottom bar", status: "done",
+    what: "The app now uses Mochi's own colors and rounded fonts, and you can switch between Home, Stats and Settings.",
+    why: "One shared theme means every screen we build later matches the design automatically.",
+    layers: ["Screens"],
+    before: phone(`<div class="big">🐼</div><div class="t plain">Mochi's energy: 60%</div><div class="slider"></div><div class="s">no tabs · plain font</div>`),
+    after: phone(`<div class="big">🐼</div><div class="t">Mochi's energy: 60%</div><div class="slider"></div>`, { tabs: 0 }),
+    files: [
+      ["ui/theme/Color.kt", "Swapped the default purple for every color in Mochi's design (cream, orange, mint, peach…)."],
+      ["ui/theme/Theme.kt", "Puts those colors into one theme the whole app uses. Light mode only, like the design."],
+      ["ui/theme/Type.kt", "Text styles: Nunito for headlines and buttons, Reddit Sans for normal text, at the design's sizes."],
+      ["res/font/nunito.ttf · reddit_sans.ttf", "The two free Google fonts, packed inside the app so they work offline.", "new"],
+      ["res/drawable/ic_nav_*.xml", "Three small tab icons: house, bar chart, gear.", "new"],
+      ["ui/BreakBuddyApp.kt", "The app's frame: the open tab on top, the bottom bar below, and it remembers your tab.", "new"],
+      ["MainActivity.kt", "Now opens BreakBuddyApp. The Mochi slider lives in the Home tab until step 5."],
+      ["CLAUDE.md", "New rules: explain each step first, and keep this progress page up to date.", "gray"]
+    ],
+    tip: "A theme is like a paint box shared by the whole app. Every screen picks its colors and fonts from it."
+  },
+  {
+    short: "Settings + welcome", title: "Settings screen + onboarding", status: "next",
+    what: "The Settings tab (focus length, break lengths, daily goal, focus type, recharge chips) and the 4 welcome screens you see the first time you open the app.",
+    why: "Mochi needs your rhythm and goals to plan your day, and they must still be there after you close the app.",
+    layers: ["Screens", "Storage"],
+    preview: phone(`<div class="big">🐼</div><div class="t">Hi! I'm Mochi 👋</div><div class="s">Let's work smart on what you want to achieve today, without burning out.</div><div class="btn">Next</div>`)
+  },
+  {
+    short: "Session brain", title: "Session logic (the brain)", status: "later",
+    what: "The rules behind everything: the Home states, how energy drains and refills, and the day plan. Checked with automatic tests.",
+    why: "If the rules are right and tested on their own, the screens built on top are much easier to get right.",
+    layers: ["Brain"],
+    previewNote: "No screen changes in this step. This is the order the brain will follow:",
+    preview: `<div class="flow"><span>Ready</span><em>→</em><span class="f">Focus</span><em>→</em><span class="b">Break</span><em>→</em><span class="b">Break finished</span><em>→ … →</em><span>Day complete 🎋</span></div>`
+  },
+  {
+    short: "Home + focus", title: "Home: Ready + Focus screens", status: "later",
+    what: "The real Home screen: an orange ring timer around Mochi, the battery icon, and the bamboo track showing your day. The test slider goes away.",
+    why: "This is the screen you'll look at most. Mochi gets sleepier as the focus timer runs.",
+    layers: ["Screens", "Brain"],
+    preview: phone(`<div class="ring">🐼</div><div class="s">🔋 Mochi's energy is draining…</div><div class="track"></div><div class="s">2h 35m of 4h today</div><div class="btn">Pause</div>`, { tabs: 0 })
+  },
+  {
+    short: "Background timer", title: "Background timer + notification", status: "later",
+    what: "The timer keeps counting even when you leave the app, and your phone says \"Time for a break\" with a sound when focus ends.",
+    why: "You'll put the phone down while you work. The timer can't stop just because the app is closed.",
+    layers: ["Counter"],
+    preview: phone(`<div class="t" style="color:#fff;font-size:26px">14:32</div><div class="notif"><b>Break Buddy</b><br>Time for a break 🎋</div>`, { bg: "#3B3934" })
+  },
+  {
+    short: "Break mode", title: "Break mode + flip your phone", status: "later",
+    what: "A mint break screen with a quest card. Flip your phone face down to start the countdown; a sound and vibration tell you when it's over.",
+    why: "Flipping the phone helps you really step away from the screen.",
+    layers: ["Screens", "Brain", "Counter"],
+    preview: phone(`<div class="card">Stretch your arms up high and take 3 slow breaths.</div><div class="ring mint">😴</div><div class="s">Flip your phone to start</div><div class="s"><u>New quest</u> · <u>Skip</u></div>`, { bg: "#D8F5EA" })
+  },
+  {
+    short: "AI quests", title: "AI break quests (hybrid)", status: "later",
+    what: "Gemini suggests a personal break quest. It runs on your phone when it can (Gemini Nano) and uses the cloud if not. A chip shows where it ran.",
+    why: "This is the hackathon's main requirement: hybrid AI that prefers the device.",
+    layers: ["AI helper", "Screens"],
+    preview: phone(`<div class="card"><span class="ai">AI: on device</span><br>You've focused 50 minutes. Step outside and find three green things.</div><div class="ring mint">😴</div>`, { bg: "#D8F5EA" })
+  },
+  {
+    short: "Stats", title: "Stats screen + streak", status: "later",
+    what: "Breaks today, your day streak, a weekly bar chart and a message from Mochi.",
+    why: "Seeing your week helps you keep a healthy rhythm.",
+    layers: ["Screens", "Storage"],
+    preview: phone(`<div class="t">🔥 3 day streak</div><div class="bars"><i style="height:40%"></i><i style="height:70%"></i><i style="height:55%"></i><i style="height:85%"></i><i class="today" style="height:60%"></i><i style="height:8%"></i><i style="height:8%"></i></div><div class="s">6 breaks today</div>`, { tabs: 1 })
+  },
+  {
+    short: "Day complete", title: "Day complete + polish", status: "later",
+    what: "A happy end-of-day screen, the animated \"how it works\" onboarding screen, final polish, a README and the license.",
+    why: "A kind ending, and a project that judges can understand and run.",
+    layers: ["Screens"],
+    preview: phone(`<div class="big">🐼✨</div><div class="t">Day complete!</div><div class="s">4h focused · 9 breaks · all bamboo eaten 🎋</div><div class="btn">See my week</div>`, { tabs: 0 })
+  }
+];
+
+const STATUS_TEXT = { done: "Done ✓ tested on phone", next: "Up next", later: "Coming later" };
+
+// ---------- drawing the page ----------
+const tabsEl = document.getElementById("tabs");
+const panelEl = document.getElementById("panel");
+const doneCount = STEPS.filter(s => s.status === "done").length;
+document.getElementById("meterFill").style.width = (doneCount / STEPS.length * 100) + "%";
+document.getElementById("meterText").textContent = `${doneCount} of ${STEPS.length} steps done`;
+
+STEPS.forEach((s, i) => {
+  const b = document.createElement("button");
+  b.className = "tabbtn " + s.status;
+  b.id = "tab-" + (i + 1);
+  b.setAttribute("role", "tab");
+  b.innerHTML = `<span class="num">${s.status === "done" ? "✓" : i + 1}</span>${s.short}`;
+  b.onclick = () => { location.hash = "step-" + (i + 1); };
+  tabsEl.appendChild(b);
+});
+
+function render(n) {
+  const s = STEPS[n - 1];
+  [...tabsEl.children].forEach((b, i) => b.setAttribute("aria-selected", String(i === n - 1)));
+  tabsEl.children[n - 1].scrollIntoView({ block: "nearest", inline: "nearest" });
+
+  const layers = LAYERS.map(([name, e, sub]) =>
+    `<div class="layer${s.layers.includes(name) ? " on" : ""}"><span class="e">${e}</span><b>${name}</b><small>${sub}</small></div>`).join("");
+
+  const picture = s.status === "done"
+    ? `<h3>Before → After</h3><div class="compare"><div class="col"><b>Before</b>${s.before}</div><div class="arrow">→</div><div class="col"><b>After</b>${s.after}</div></div>`
+    : `<h3>What you'll see</h3>${s.previewNote ? `<p class="later-note">${s.previewNote}</p>` : ""}<div class="compare">${s.preview}</div>`;
+
+  const files = s.files
+    ? `<h3>What changed, file by file</h3><div class="files">${s.files.map(([f, d, k]) =>
+        `<div class="file ${k || ""}"><code>${f}</code>${k === "new" ? '<span class="newtag">NEW</span>' : ""}<p>${d}</p></div>`).join("")}</div>`
+    : `<h3>Files</h3><p class="later-note">The exact files are listed when we build this step.</p>`;
+
+  panelEl.innerHTML = `
+    <span class="status ${s.status}">STEP ${n} · ${STATUS_TEXT[s.status]}</span>
+    <h2>${s.title}</h2>
+    <div class="why"><div><b>What we build</b>${s.what}</div><div><b>Why</b>${s.why}</div></div>
+    <h3>Which parts of the app ${s.status === "done" ? "did we touch" : "will this touch"}?</h3>
+    <div class="layers">${layers}</div>
+    ${picture}
+    ${files}
+    ${s.tip ? `<div class="tip">💡 <b>Big idea:</b> ${s.tip}</div>` : ""}`;
+}
+
+// Open the step in the address (#step-3), otherwise the latest finished step.
+function fromHash() {
+  const m = location.hash.match(/^#step-(\d+)$/);
+  const n = m ? Number(m[1]) : 0;
+  render(n >= 1 && n <= STEPS.length ? n : Math.max(doneCount, 1));
+}
+window.addEventListener("hashchange", fromHash);
+fromHash();
+</script>
+</body>
+</html>
