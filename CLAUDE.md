@@ -11,8 +11,8 @@ Design reference: images in /design (Stitch). Match them.
 - Onboarding (first launch only, 4 screens):
   1. "Hi! I'm Mochi 👋" – "Let's work smart on what you want to achieve today, without burning out."
   2. "Focus drains. Breaks refill." – animation made in code: Mochi + big battery draining, a leaf floats in, battery refills; 3 labels light up in turn (Focus · Energy drains · Break refills). Caption: small leaf = short break, big leaf = long break.
-  3. "Your focus" – "What are you focusing on?" chips (Work, Study, Coding, Creative project, Something else); "How long do you want to focus today?" (− hours +); live line "Mochi will plan X focus rounds and Y breaks for you 🎋".
-  4. "What helps you recharge?" chips (Move my body, Fresh air, Snack & water, Calm & breathe, Tidy up, Family time, Pet time); "Let's start" + Skip.
+  3. "Your focus" – "What are you focusing on?" chips (Work, Study, Coding, Creative project, Something else; picking "Something else" shows a short text field, max 40 characters); "How long do you want to focus today?" (− hours +); live line "Mochi will plan X focus rounds and Y breaks for you 🎋".
+  4. "What helps you recharge?" chips (Move my body, Fresh air, Snack & water, Calm & breathe, Tidy up, Family time, Pet time, + "+ Add your own" chip that opens a short text field and adds the typed item as a selected chip); "Let's start" + Skip.
 - Home with 5 states: Ready → Focus (orange) → Break (mint) → Break finished → … → Day complete.
   - Ready: greeting, Mochi waving, bamboo track preview, "Today's goal: 4h", row "Mochi's break ideas for you" (chip icons + edit), "Start focus".
   - Focus: orange ring timer around Mochi, battery icon, "Mochi's energy is draining…", thick bamboo track with leaf badges + Mochi marker, "2h 35m of 4h today", "Pause".
@@ -20,7 +20,7 @@ Design reference: images in /design (Stitch). Match them.
   - Break finished: "Mochi is recharged! ⚡", "Start next focus".
   - Day complete: happy Mochi, "4h focused · 9 breaks · all bamboo eaten 🎋", kind message, "See my week".
 - Stats: breaks today, day streak, weekly bar chart, one Mochi message.
-- Settings: focus 25/45, short break 5/8, long break 15/20, long break every 2/3/4 blocks (default 3), daily goal, focus type, recharge chips. Lines: "Uses on-device AI when your phone supports it." / "Mochi's rhythm is a gentle guide, not a medical rule."
+- Settings: focus 25/45, short break 5/8, long break 15/20, long break every 2/3/4 blocks (default 3), daily goal, focus type (with the "Something else" text field), recharge chips (with "+ Add your own"). Lines: "Uses on-device AI when your phone supports it." / "Mochi's rhythm is a gentle guide, not a medical rule."
 - Bottom bar: Home, Stats, Settings.
 
 ## Mochi animation
@@ -43,13 +43,13 @@ Design reference: images in /design (Stitch). Match them.
 
 ## AI (hackathon requirement)
 - All AI through Firebase AI Logic hybrid inference: PREFER_ON_DEVICE (Gemini Nano), cloud Gemini fallback. Check current Firebase docs for exact libraries.
-- Input: focus type, recharge chips, minutes focused, time of day, short or long break. Output: one quest, max 2 sentences, gentle, off-screen, no medical claims.
+- Input: focus type (or the typed "Something else" text), recharge chips + the user's own added items, minutes focused, time of day, short or long break. Output: one quest, max 2 sentences, gentle, off-screen, no medical claims.
 - Show where it ran: "AI: on device" / "AI: cloud" chip.
 - If AI fails: built-in quest list matching the chips.
 - Firebase App Check (debug provider in development).
 
 ## Storage
-- DataStore for settings + onboarding done. Room or DataStore for breaks per day (stats + streak).
+- DataStore for settings + onboarding done (including typed focus text and own recharge items). Room or DataStore for breaks per day (stats + streak).
 
 ## Build steps (one at a time)
 1. Lottie test: add Lottie, buddy.json, a temporary slider that moves Mochi from awake to asleep. Run on phone.
@@ -66,6 +66,7 @@ Design reference: images in /design (Stitch). Match them.
 10. Day complete + onboarding animation + polish + README (what it does, how hybrid AI works, how to run) + LICENSE (Apache-2.0).
 
 ## Later (not for the hackathon build)
+- Optional anonymous feedback about what users add (typed focus / own recharge items).
 - App tracking: the user picks their work apps; focus time counts only while those apps are open (uses Usage access).
 
 ## Rules for the AI assistant

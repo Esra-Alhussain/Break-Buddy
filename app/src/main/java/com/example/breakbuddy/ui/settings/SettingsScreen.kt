@@ -28,8 +28,13 @@ import androidx.compose.ui.unit.dp
 import com.example.breakbuddy.data.FocusType
 import com.example.breakbuddy.data.Recharge
 import com.example.breakbuddy.data.UserSettings
+import com.example.breakbuddy.data.addCustomRecharge
+import com.example.breakbuddy.data.toggleCustomRecharge
+import com.example.breakbuddy.ui.components.AddOwnChip
+import com.example.breakbuddy.ui.components.CustomRechargeIcon
 import com.example.breakbuddy.ui.components.HoursStepper
 import com.example.breakbuddy.ui.components.IconChip
+import com.example.breakbuddy.ui.components.ShortTextField
 import com.example.breakbuddy.ui.components.SegmentedChoice
 import com.example.breakbuddy.ui.components.icon
 import com.example.breakbuddy.ui.theme.BreakBuddyTheme
@@ -104,6 +109,13 @@ fun SettingsScreen(
                     )
                 }
             }
+            if (settings.focusType == FocusType.Other) {
+                ShortTextField(
+                    initial = settings.customFocus,
+                    placeholder = "What is it?",
+                    onValueChange = { onChange(settings.copy(customFocus = it)) }
+                )
+            }
         }
 
         // Card 3: recharge (several choices, mint)
@@ -124,6 +136,21 @@ fun SettingsScreen(
                         unselectedColor = MaterialTheme.colorScheme.surfaceContainerLow
                     )
                 }
+                settings.customRecharge.forEach { item ->
+                    IconChip(
+                        label = item,
+                        icon = CustomRechargeIcon,
+                        selected = item in settings.customRechargeOn,
+                        onClick = { onChange(settings.toggleCustomRecharge(item)) },
+                        selectedColor = MaterialTheme.colorScheme.secondaryContainer,
+                        onSelectedColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        unselectedColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    )
+                }
+                AddOwnChip(
+                    onAdd = { onChange(settings.addCustomRecharge(it)) },
+                    unselectedColor = MaterialTheme.colorScheme.surfaceContainerLow
+                )
             }
         }
 

@@ -28,6 +28,9 @@ class SettingsRepository(context: Context) {
         val FOCUS_TYPE = stringPreferencesKey("focus_type")
         val RECHARGE = stringSetPreferencesKey("recharge")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
+        val CUSTOM_FOCUS = stringPreferencesKey("custom_focus")
+        val CUSTOM_RECHARGE = stringPreferencesKey("custom_recharge") // items joined by a newline (keeps order)
+        val CUSTOM_RECHARGE_ON = stringSetPreferencesKey("custom_recharge_on")
     }
 
     val settings: Flow<UserSettings> = store.data.map { p ->
@@ -43,6 +46,9 @@ class SettingsRepository(context: Context) {
             recharge = p[Keys.RECHARGE]
                 ?.mapNotNull { name -> Recharge.entries.find { it.name == name } }?.toSet()
                 ?: d.recharge,
+            customFocus = p[Keys.CUSTOM_FOCUS] ?: d.customFocus,
+            customRecharge = p[Keys.CUSTOM_RECHARGE]?.split("\n")?.filter { it.isNotEmpty() } ?: d.customRecharge,
+            customRechargeOn = p[Keys.CUSTOM_RECHARGE_ON] ?: d.customRechargeOn,
             onboardingDone = p[Keys.ONBOARDING_DONE] ?: d.onboardingDone
         )
     }
@@ -57,6 +63,9 @@ class SettingsRepository(context: Context) {
             p[Keys.GOAL] = s.dailyGoalHours
             p[Keys.FOCUS_TYPE] = s.focusType.name
             p[Keys.RECHARGE] = s.recharge.map { it.name }.toSet()
+            p[Keys.CUSTOM_FOCUS] = s.customFocus
+            p[Keys.CUSTOM_RECHARGE] = s.customRecharge.joinToString("\n")
+            p[Keys.CUSTOM_RECHARGE_ON] = s.customRechargeOn
             p[Keys.ONBOARDING_DONE] = s.onboardingDone
         }
     }

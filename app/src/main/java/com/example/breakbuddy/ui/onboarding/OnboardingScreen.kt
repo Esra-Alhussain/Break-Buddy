@@ -48,9 +48,14 @@ import com.example.breakbuddy.R
 import com.example.breakbuddy.data.FocusType
 import com.example.breakbuddy.data.Recharge
 import com.example.breakbuddy.data.UserSettings
+import com.example.breakbuddy.data.addCustomRecharge
 import com.example.breakbuddy.data.focusRounds
+import com.example.breakbuddy.data.toggleCustomRecharge
+import com.example.breakbuddy.ui.components.AddOwnChip
+import com.example.breakbuddy.ui.components.CustomRechargeIcon
 import com.example.breakbuddy.ui.components.HoursStepper
 import com.example.breakbuddy.ui.components.IconChip
+import com.example.breakbuddy.ui.components.ShortTextField
 import com.example.breakbuddy.ui.components.icon
 import com.example.breakbuddy.ui.theme.BreakBuddyTheme
 import com.example.breakbuddy.ui.theme.MintSoft
@@ -69,15 +74,22 @@ fun OnboardingScreen(onFinish: (UserSettings) -> Unit) {
     var focusType by rememberSaveable { mutableStateOf(defaults.focusType) }
     var goalHours by rememberSaveable { mutableIntStateOf(defaults.dailyGoalHours) }
     var recharge by rememberSaveable { mutableStateOf(defaults.recharge) }
+    var customFocus by rememberSaveable { mutableStateOf(defaults.customFocus) }
+    var customRecharge by rememberSaveable { mutableStateOf(defaults.customRecharge) }
+    var customRechargeOn by rememberSaveable { mutableStateOf(defaults.customRechargeOn) }
 
     // Phone's back button goes to the previous welcome screen.
     BackHandler(enabled = page > 0) { page-- }
 
-    fun finish(withRecharge: Set<Recharge>) = onFinish(
+    // Skip keeps the default recharge chips and drops any items typed on that page.
+    fun finish(skip: Boolean) = onFinish(
         defaults.copy(
             focusType = focusType,
+            customFocus = if (focusType == FocusType.Other) customFocus.trim() else "",
             dailyGoalHours = goalHours,
-            recharge = withRecharge,
+            recharge = if (skip) defaults.recharge else recharge,
+            customRecharge = if (skip) emptyList() else customRecharge,
+            customRechargeOn = if (skip) emptySet() else customRechargeOn,
             onboardingDone = true
         )
     )
@@ -101,12 +113,27 @@ fun OnboardingScreen(onFinish: (UserSettings) -> Unit) {
                 2 -> FocusPage(
                     focusType = focusType,
                     onFocusType = { focusType = it },
+                    customFocus = customFocus,
+                    onCustomFocus = { customFocus = it },
                     goalHours = goalHours,
                     onGoalHours = { goalHours = it },
                     focusMinutes = defaults.focusMinutes
                 )
-                else -> RechargePage(recharge) { r ->
-                    recharge = if (r in recharge) recharge - r else recharge + r
+                else -> {
+                    // Reuse the same add/toggle rules as Settings.
+                    val custom = UserSettings(customRecharge = customRecharge, customRechargeOn = customRechargeOn)
+                    fun applyCustom(s: UserSettings) {
+                        customRecharge = s.customRecharge
+                        customRechargeOn = s.customRechargeOn
+                    }
+                    RechargePage(
+                        selected = recharge,
+                        onToggle = { r -> recharge = if (r in recharge) recharge - r else recharge + r },
+                        customItems = customRecharge,
+                        customOn = customRechargeOn,
+                        onToggleCustom = { applyCustom(custom.toggleCustomRecharge(it)) },
+                        onAddCustom = { applyCustom(custom.addCustomRecharge(it)) }
+                    )
                 }
             }
         }
@@ -119,7 +146,7 @@ fun OnboardingScreen(onFinish: (UserSettings) -> Unit) {
         ) {
             val last = page == PAGE_COUNT - 1
             Button(
-                onClick = { if (last) finish(recharge) else page++ },
+                onClick = { if (last) finish(skip = false) else page++ },
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
@@ -135,7 +162,7 @@ fun OnboardingScreen(onFinish: (UserSettings) -> Unit) {
                 modifier = Modifier
                     .alpha(if (last) 1f else 0f)
                     .clip(CircleShape)
-                    .clickable(enabled = last) { finish(defaults.recharge) }
+                    .clickable(enabled = last) { finish(skip = true) }
                     .padding(horizontal = 16.dp, vertical = 6.dp)
             )
             PageDots(current = page)
@@ -186,6 +213,8 @@ private fun ColumnScope.HowItWorksPage() {
 private fun FocusPage(
     focusType: FocusType,
     onFocusType: (FocusType) -> Unit,
+    customFocus: String,
+    onCustomFocus: (String) -> Unit,
     goalHours: Int,
     onGoalHours: (Int) -> Unit,
     focusMinutes: Int
@@ -205,6 +234,9 @@ private fun FocusPage(
                     raised = true
                 )
             }
+        }
+        if (focusType == FocusType.Other) {
+            ShortTextField(initial = customFocus, placeholder = "What is it?", onValueChange = onCustomFocus)
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -244,7 +276,14 @@ private fun FocusPage(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RechargePage(selected: Set<Recharge>, onToggle: (Recharge) -> Unit) {
+private fun RechargePage(
+    selected: Set<Recharge>,
+    onToggle: (Recharge) -> Unit,
+    customItems: List<String>,
+    customOn: Set<String>,
+    onToggleCustom: (String) -> Unit,
+    onAddCustom: (String) -> Unit
+) {
     Title("What helps you recharge?")
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
@@ -262,6 +301,18 @@ private fun RechargePage(selected: Set<Recharge>, onToggle: (Recharge) -> Unit) 
                 raised = true
             )
         }
+        customItems.forEach { item ->
+            IconChip(
+                label = item,
+                icon = CustomRechargeIcon,
+                selected = item in customOn,
+                onClick = { onToggleCustom(item) },
+                selectedColor = MaterialTheme.colorScheme.secondaryContainer,
+                onSelectedColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                raised = true
+            )
+        }
+        AddOwnChip(onAdd = onAddCustom)
     }
 }
 
