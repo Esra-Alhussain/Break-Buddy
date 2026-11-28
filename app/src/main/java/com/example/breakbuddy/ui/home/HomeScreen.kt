@@ -162,7 +162,7 @@ private fun RingHome(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     // Not played: the frame follows the energy (100 = awake, 0 = asleep).
                     MochiFrame(sleepiness = 1f - energy / 100f, size = 150.dp)
-                    Text(formatClock(remainingMs), style = MaterialTheme.typography.displayMedium)
+                    Text(formatClock(remainingMs), style = MaterialTheme.typography.displayMedium, modifier = Modifier.debugSkipToEnd())
                 }
             }
 

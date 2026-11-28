@@ -72,6 +72,15 @@ class SessionControllerTest {
         assertEquals(1, alerts) // only once
     }
 
+    @Test
+    fun debugSkip_jumpsToLast5Seconds() {
+        SessionController.debugSkipToEnd(1 * min)
+        assertEquals(5_000L, focus.timer.remaining(1 * min))
+        assertTrue(focus.timer.isRunning)
+        SessionController.tick(1 * min + 5_000L)
+        assertTrue(SessionController.session.value.state is SessionState.Break)
+    }
+
     // ---------- step 7: break, flip, quest ----------
 
     private fun goToBreak() = SessionController.tick(25 * min) // block 1 done → break (5 min)

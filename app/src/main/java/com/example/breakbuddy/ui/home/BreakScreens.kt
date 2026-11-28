@@ -125,7 +125,7 @@ fun BreakScreen(
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
-                    Text(formatClock(timer.remaining(now)), style = MaterialTheme.typography.displayMedium)
+                    Text(formatClock(timer.remaining(now)), style = MaterialTheme.typography.displayMedium, modifier = Modifier.debugSkipToEnd())
                 }
             }
         }

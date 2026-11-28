@@ -4,6 +4,7 @@ import com.example.breakbuddy.data.UserSettings
 import com.example.breakbuddy.session.DayPlan
 import com.example.breakbuddy.session.Session
 import com.example.breakbuddy.session.SessionState
+import com.example.breakbuddy.session.Timer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -124,6 +125,25 @@ object SessionController {
     fun answerNudge(stillWorking: Boolean, now: Long) {
         _nudge.value = false
         act(now) { if (stillWorking) resume(it) else endFocus(it) }
+    }
+
+    // ---------- debug only ----------
+
+    /**
+     * TESTING SHORTCUT (only reachable in debug builds): jump to the last 5 seconds
+     * of the current focus round or break, so you don't wait 25 minutes.
+     */
+    fun debugSkipToEnd(now: Long) {
+        fun Timer.nearEnd() = copy(
+            accumulatedMs = (durationMs - 5_000L).coerceAtLeast(0L),
+            runningSince = if (isRunning) now else null
+        )
+        val s = _session.value
+        when (val st = s.state) {
+            is SessionState.Focus -> set(s.copy(state = st.copy(timer = st.timer.nearEnd())))
+            is SessionState.Break -> set(s.copy(state = st.copy(timer = st.timer.nearEnd())))
+            else -> Unit
+        }
     }
 
     /** For tests only: start from a clean state. */

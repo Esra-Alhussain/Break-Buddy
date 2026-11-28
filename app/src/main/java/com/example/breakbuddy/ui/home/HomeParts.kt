@@ -1,5 +1,7 @@
 package com.example.breakbuddy.ui.home
 
+import android.content.pm.ApplicationInfo
+import android.widget.Toast
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -9,6 +11,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,6 +44,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -53,6 +58,7 @@ import com.example.breakbuddy.R
 import com.example.breakbuddy.session.BreakKind
 import com.example.breakbuddy.session.BreakSegment
 import com.example.breakbuddy.session.DayPlan
+import com.example.breakbuddy.timer.SessionController
 import com.example.breakbuddy.ui.theme.AccentOrange
 import com.example.breakbuddy.ui.theme.MintSoft
 import kotlinx.coroutines.delay
@@ -255,5 +261,22 @@ private fun LeafLabel(text: String, above: Dp, onDismiss: () -> Unit) {
                 .background(MaterialTheme.colorScheme.inverseSurface)
                 .padding(horizontal = 10.dp, vertical = 6.dp)
         )
+    }
+}
+
+/**
+ * TESTING SHORTCUT: in debug builds (installed from Android Studio), long-press the timer
+ * to jump to the last 5 seconds. In the real app this does nothing.
+ */
+@Composable
+fun Modifier.debugSkipToEnd(): Modifier {
+    val context = LocalContext.current
+    val isDebug = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+    if (!isDebug) return this
+    return pointerInput(Unit) {
+        detectTapGestures(onLongPress = {
+            SessionController.debugSkipToEnd(System.currentTimeMillis())
+            Toast.makeText(context, "Debug: jumped to the last 5 seconds", Toast.LENGTH_SHORT).show()
+        })
     }
 }
