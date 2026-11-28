@@ -3,6 +3,7 @@ package com.example.breakbuddy.ai
 import android.content.Context
 import android.media.AudioManager
 import android.speech.tts.TextToSpeech
+import android.util.Log
 import java.util.Locale
 
 /**
@@ -16,7 +17,10 @@ object MochiVoice {
 
     fun speak(context: Context, text: String) {
         val audio = context.getSystemService(AudioManager::class.java)
-        if (audio?.ringerMode != AudioManager.RINGER_MODE_NORMAL) return // silent / vibrate → no voice
+        if (audio?.ringerMode != AudioManager.RINGER_MODE_NORMAL) { // silent / vibrate → no voice
+            Log.i("MochiVoice", "Skipped: phone is on silent or vibrate")
+            return
+        }
         val spoken = stripEmojis(text)
         if (spoken.isBlank()) return
         if (!ready) {
@@ -35,6 +39,7 @@ object MochiVoice {
     private fun init(appContext: Context) {
         if (tts != null) return
         tts = TextToSpeech(appContext) { status ->
+            Log.i("MochiVoice", if (status == TextToSpeech.SUCCESS) "Voice engine ready" else "Voice engine failed ($status)")
             if (status != TextToSpeech.SUCCESS) return@TextToSpeech
             tts?.apply {
                 language = Locale.US

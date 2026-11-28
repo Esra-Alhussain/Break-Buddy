@@ -11,6 +11,13 @@
     <!-- Keep the CPU awake during a break (screen off, phone face down) so the end sound is on time -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- Lets the app find the phone's text-to-speech engine (needed on Android 11+) for Mochi's voice -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:name=".FocusBuddyApp"
         android:allowBackup="true"
