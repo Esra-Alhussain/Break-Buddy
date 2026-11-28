@@ -140,7 +140,7 @@ const LAYERS = [
 // ---------- the 10 steps ----------
 const STEPS = [
   {
-    short: "Mochi test", title: "Lottie test: Mochi wakes and sleeps", status: "done",
+    short: "Mochi test", title: "Lottie test: Mochi wakes and sleeps", status: "done",  tested: true,
     what: "Added Mochi's animation file to the app, plus a temporary slider that moves Mochi from awake to asleep.",
     why: "To prove the animation works on your phone before we build anything around it.",
     layers: ["Screens"],
@@ -156,7 +156,7 @@ const STEPS = [
     tip: "Mochi's animation is never \"played\" in focus mode. We jump to the frame that matches the energy, like scrubbing a video."
   },
   {
-    short: "Theme + tabs", title: "Theme + bottom bar", status: "done",
+    short: "Theme + tabs", title: "Theme + bottom bar", status: "done",  tested: true,
     what: "The app now uses Mochi's own colors and rounded fonts, and you can switch between Home, Stats and Settings.",
     why: "One shared theme means every screen we build later matches the design automatically.",
     layers: ["Screens"],
@@ -175,14 +175,26 @@ const STEPS = [
     tip: "A theme is like a paint box shared by the whole app. Every screen picks its colors and fonts from it."
   },
   {
-    short: "Settings + welcome", title: "Settings screen + onboarding", status: "next",
+    short: "Settings + welcome", title: "Settings screen + onboarding", status: "done", tested: false,
     what: "The Settings tab (focus length, break lengths, daily goal, focus type, recharge chips) and the 4 welcome screens you see the first time you open the app.",
     why: "Mochi needs your rhythm and goals to plan your day, and they must still be there after you close the app.",
     layers: ["Screens", "Storage"],
-    preview: phone(`<div class="big">🐼</div><div class="t">Hi! I'm Mochi 👋</div><div class="s">Let's work smart on what you want to achieve today, without burning out.</div><div class="btn">Next</div>`)
+    before: phone(`<div class="t">Settings</div><div class="s">(empty tab)</div>`, { tabs: 2 }),
+    after: phone(`<div class="t" style="align-self:flex-start">Settings</div><div class="card">Focus length <span class="chip on">25 min</span><br>Long break every <span class="chip on">3</span><br>Daily goal − 4 hrs +</div><div class="chips"><span class="chip on" style="background:#94F2D1;border-color:#7BD8B8;color:#006B54">Move my body</span><span class="chip">Tidy up</span><span class="chip">Pet time</span></div>`, { tabs: 2 }),
+    files: [
+      ["gradle/libs.versions.toml · app/build.gradle.kts", "Added DataStore (saves settings on the phone) and the Material icon set for the chips."],
+      ["data/UserSettings.kt", "What a setting is (focus length, goal, chips…) and the default values.", "new"],
+      ["data/SettingsRepository.kt", "Saves settings to the phone and reads them back, even after the app is closed.", "new"],
+      ["ui/components/Controls.kt", "Shared pieces: chips with icons, the 25 | 45 picker, and the − 4 hrs + stepper.", "new"],
+      ["ui/settings/SettingsScreen.kt", "The Settings tab: 3 white cards and the two small lines at the bottom.", "new"],
+      ["ui/onboarding/OnboardingScreen.kt", "The 4 welcome screens with page dots. Saves everything when you tap \"Let's start\" or \"Skip\".", "new"],
+      ["ui/BreakBuddyApp.kt", "The Settings tab now shows the real Settings screen."],
+      ["MainActivity.kt", "Reads the saved settings: welcome screens if it's your first time, the app otherwise."]
+    ],
+    tip: "DataStore is like a tiny notebook on your phone. The app writes your choices in it and reads them back every time it starts."
   },
   {
-    short: "Session brain", title: "Session logic (the brain)", status: "later",
+    short: "Session brain", title: "Session logic (the brain)", status: "next",
     what: "The rules behind everything: the Home states, how energy drains and refills, and the day plan. Checked with automatic tests.",
     why: "If the rules are right and tested on their own, the screens built on top are much easier to get right.",
     layers: ["Brain"],
@@ -233,7 +245,7 @@ const STEPS = [
   }
 ];
 
-const STATUS_TEXT = { done: "Done ✓ tested on phone", next: "Up next", later: "Coming later" };
+const STATUS_TEXT = { done: "Done ✓", next: "Up next", later: "Coming later" };
 
 // ---------- drawing the page ----------
 const tabsEl = document.getElementById("tabs");
@@ -270,7 +282,7 @@ function render(n) {
     : `<h3>Files</h3><p class="later-note">The exact files are listed when we build this step.</p>`;
 
   panelEl.innerHTML = `
-    <span class="status ${s.status}">STEP ${n} · ${STATUS_TEXT[s.status]}</span>
+    <span class="status ${s.status}">STEP ${n} · ${STATUS_TEXT[s.status]}${s.status === "done" ? (s.tested ? " · tested on phone" : " · waiting for your phone test") : ""}</span>
     <h2>${s.title}</h2>
     <div class="why"><div><b>What we build</b>${s.what}</div><div><b>Why</b>${s.why}</div></div>
     <h3>Which parts of the app ${s.status === "done" ? "did we touch" : "will this touch"}?</h3>

@@ -4,7 +4,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,9 +18,11 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,7 +31,11 @@ import androidx.compose.ui.unit.dp
 import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.rememberLottieComposition
+import com.example.breakbuddy.data.SettingsRepository
+import com.example.breakbuddy.data.UserSettings
 import com.example.breakbuddy.ui.BreakBuddyApp
+import com.example.breakbuddy.ui.onboarding.OnboardingScreen
+import kotlinx.coroutines.launch
 import com.example.breakbuddy.ui.theme.AccentOrange
 import com.example.breakbuddy.ui.theme.BreakBuddyTheme
 import com.example.breakbuddy.ui.theme.PeachSoft
@@ -36,9 +44,21 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val repository = SettingsRepository(this)
         setContent {
             BreakBuddyTheme {
-                BreakBuddyApp()
+                val scope = rememberCoroutineScope()
+                // null = still reading the saved settings (takes a split second)
+                val settings by repository.settings.collectAsState(initial = null)
+                val save: (UserSettings) -> Unit = { scope.launch { repository.save(it) } }
+
+                val current = settings
+                when {
+                    current == null ->
+                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+                    !current.onboardingDone -> OnboardingScreen(onFinish = save)
+                    else -> BreakBuddyApp(settings = current, onSettingsChange = save)
+                }
             }
         }
     }

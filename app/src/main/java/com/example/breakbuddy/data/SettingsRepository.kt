@@ -1,0 +1,63 @@
+package com.example.breakbuddy.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+// One small settings file on the phone, named "settings".
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
+
+/** Saves and reads the user's settings. Reading gives a Flow: it updates by itself when something changes. */
+class SettingsRepository(context: Context) {
+    private val store = context.applicationContext.dataStore
+
+    private object Keys {
+        val FOCUS = intPreferencesKey("focus_minutes")
+        val SHORT_BREAK = intPreferencesKey("short_break_minutes")
+        val LONG_BREAK = intPreferencesKey("long_break_minutes")
+        val LONG_EVERY = intPreferencesKey("long_break_every")
+        val GOAL = intPreferencesKey("daily_goal_hours")
+        val FOCUS_TYPE = stringPreferencesKey("focus_type")
+        val RECHARGE = stringSetPreferencesKey("recharge")
+        val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
+    }
+
+    val settings: Flow<UserSettings> = store.data.map { p ->
+        val d = UserSettings()
+        UserSettings(
+            focusMinutes = p[Keys.FOCUS] ?: d.focusMinutes,
+            shortBreakMinutes = p[Keys.SHORT_BREAK] ?: d.shortBreakMinutes,
+            longBreakMinutes = p[Keys.LONG_BREAK] ?: d.longBreakMinutes,
+            longBreakEvery = p[Keys.LONG_EVERY] ?: d.longBreakEvery,
+            dailyGoalHours = p[Keys.GOAL] ?: d.dailyGoalHours,
+            focusType = p[Keys.FOCUS_TYPE]
+                ?.let { name -> FocusType.entries.find { it.name == name } } ?: d.focusType,
+            recharge = p[Keys.RECHARGE]
+                ?.mapNotNull { name -> Recharge.entries.find { it.name == name } }?.toSet()
+                ?: d.recharge,
+            onboardingDone = p[Keys.ONBOARDING_DONE] ?: d.onboardingDone
+        )
+    }
+
+    /** Saves all settings at once. */
+    suspend fun save(s: UserSettings) {
+        store.edit { p ->
+            p[Keys.FOCUS] = s.focusMinutes
+            p[Keys.SHORT_BREAK] = s.shortBreakMinutes
+            p[Keys.LONG_BREAK] = s.longBreakMinutes
+            p[Keys.LONG_EVERY] = s.longBreakEvery
+            p[Keys.GOAL] = s.dailyGoalHours
+            p[Keys.FOCUS_TYPE] = s.focusType.name
+            p[Keys.RECHARGE] = s.recharge.map { it.name }.toSet()
+            p[Keys.ONBOARDING_DONE] = s.onboardingDone
+        }
+    }
+}

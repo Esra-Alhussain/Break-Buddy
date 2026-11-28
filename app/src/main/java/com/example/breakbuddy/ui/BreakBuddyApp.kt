@@ -32,6 +32,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.breakbuddy.MochiLottieTest
 import com.example.breakbuddy.R
+import com.example.breakbuddy.data.UserSettings
+import com.example.breakbuddy.ui.settings.SettingsScreen
 import com.example.breakbuddy.ui.theme.BreakBuddyTheme
 import com.example.breakbuddy.ui.theme.PeachSoft
 
@@ -42,9 +44,12 @@ enum class Tab(val label: String, @DrawableRes val icon: Int) {
     Settings("Settings", R.drawable.ic_nav_settings)
 }
 
-/** The whole app: the current tab's screen on top, the bottom bar below. */
+/**
+ * The whole app: the current tab's screen on top, the bottom bar below.
+ * [settings] are the saved settings; [onSettingsChange] saves new ones.
+ */
 @Composable
-fun BreakBuddyApp() {
+fun BreakBuddyApp(settings: UserSettings, onSettingsChange: (UserSettings) -> Unit) {
     // Which tab is open. "Saveable" = it survives rotating the phone.
     var currentTab by rememberSaveable { mutableStateOf(Tab.Home) }
 
@@ -57,7 +62,7 @@ fun BreakBuddyApp() {
         when (currentTab) {
             Tab.Home -> MochiLottieTest(modifier = screenModifier) // real Home comes in step 5
             Tab.Stats -> EmptyTab("Stats", screenModifier) // filled in step 9
-            Tab.Settings -> EmptyTab("Settings", screenModifier) // filled in step 3
+            Tab.Settings -> SettingsScreen(settings, onSettingsChange, screenModifier)
         }
     }
 }
@@ -134,5 +139,5 @@ private fun EmptyTab(title: String, modifier: Modifier = Modifier) {
 @Preview(showBackground = true, heightDp = 700)
 @Composable
 private fun BreakBuddyAppPreview() {
-    BreakBuddyTheme { BreakBuddyApp() }
+    BreakBuddyTheme { BreakBuddyApp(UserSettings(), onSettingsChange = {}) }
 }
