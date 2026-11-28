@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Break Buddy Progress</title>
+<title>Focus Buddy Progress</title>
 <style>
   /* Layout: header with overall progress → scrollable step tabs → one panel per step. */
   :root {
@@ -115,7 +115,7 @@
 </head>
 <body>
 <main>
-  <h1>🐼 Break Buddy progress</h1>
+  <h1>🐼 Focus Buddy progress</h1>
   <p class="lead">One tab per build step. Done steps show what changed; later steps show what's coming.</p>
   <div class="overall"><div class="meter"><span id="meterFill"></span></div><span id="meterText"></span></div>
   <div class="tabs" role="tablist" id="tabs"></div>
@@ -213,7 +213,7 @@ const STEPS = [
     what: "The timer keeps counting even when you leave the app, and your phone says \"Time for a break\" with a sound when focus ends.",
     why: "You'll put the phone down while you work. The timer can't stop just because the app is closed.",
     layers: ["Counter"],
-    preview: phone(`<div class="t" style="color:#fff;font-size:26px">14:32</div><div class="notif"><b>Break Buddy</b><br>Time for a break 🎋</div>`, { bg: "#3B3934" })
+    preview: phone(`<div class="t" style="color:#fff;font-size:26px">14:32</div><div class="notif"><b>Focus Buddy</b><br>Time for a break 🎋</div>`, { bg: "#3B3934" })
   },
   {
     short: "Break mode", title: "Break mode + flip your phone", status: "later",
