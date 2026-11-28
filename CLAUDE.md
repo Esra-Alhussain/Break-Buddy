@@ -14,8 +14,8 @@ Design reference: images in /design (Stitch). Match them.
   3. "Your focus" – "What are you focusing on?" chips (Work, Study, Coding, Creative project, Something else; picking "Something else" shows a short text field, max 40 characters); "How long do you want to focus today?" (− hours +); live line "Mochi will plan X focus rounds and Y breaks for you 🎋".
   4. "What helps you recharge?" chips (Move my body, Fresh air, Snack & water, Calm & breathe, Tidy up, Family time, Pet time, + "+ Add your own" chip that opens a short text field and adds the typed item as a selected chip); "Let's start" + Skip.
 - Home with 5 states: Ready → Focus (orange) → Break (mint) → Break finished → … → Day complete.
-  - Ready: greeting, Mochi waving, bamboo track preview, "Today's goal: 4h", compact pill "Break ideas: N ✏️" (also shown in Focus), "Start focus".
-  - Tapping "Break ideas: N" opens the reusable BreakIdeasSheet (ui/components/BreakIdeasSheet.kt): all the user's break ideas (icon + name + short example) with a switch each. In Ready and Focus the switches are disabled and it says "🔒 You can pick one when your break starts." "Edit ideas" link at the bottom opens Settings.
+  - Ready: greeting, Mochi waving, bamboo track preview, "Today's goal: 4h", "Your next break 🍃" section, "Start focus".
+  - "Your next break 🍃" section (Ready and Focus) = reusable BreakIdeaCards (ui/components/BreakIdeaCards.kt): helper line "Pick one when your timer ends · unlocks in MM:SS", a horizontal swipeable row of compact cards (icon + name) for the user's break ideas, and a small "Edit ✏️" link that opens Settings. In Ready/Focus the cards look soft with a small lock; tapping one shows "Available when your break starts". No switches.
   - Focus: orange ring timer around Mochi, battery icon, "Mochi's energy is draining…", thick bamboo track with leaf badges + Mochi marker, "2h 35m of 4h today", "Pause".
   - Break: mint background, quest card, mint ring countdown around sleeping Mochi, "Flip your phone to start", links "New quest · Skip".
   - Break finished: "Mochi is recharged! ⚡", "Start next focus".
@@ -63,8 +63,8 @@ Design reference: images in /design (Stitch). Match them.
    - Nudge: if the screen was off for 10+ minutes, show "Welcome back! Still working?" with Yes (continue) and No (stop the session).
 7. Break mode + flip detection + end sound + Break finished state.
    - Break screen shows the AI quest card with "🔄 New quest" and "Pick my own".
-   - "Pick my own" opens the same BreakIdeasSheet with switches enabled (pickable = true). Turning one on makes it the quest; while one is on, the others are locked until the next break.
-   - To change the pick, turn the current one off first (the others unlock). This works until the phone is flipped; then everything locks.
+   - "Pick my own" uses the same BreakIdeaCards with pickable = true: tap a card → ✓, it becomes the quest, and the others lock until the next break.
+   - To change the pick, tap it again (the others unlock). This works until the phone is flipped; then everything locks.
    - When the break ends, "Done ✓" shows a small celebration and that idea shows "done today ×N". The next break unlocks all ideas again.
 8. Firebase setup + AI quests (hybrid) + fallback list + App Check + AI chip.
 9. Stats screen + streak.

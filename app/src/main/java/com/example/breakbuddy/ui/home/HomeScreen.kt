@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -41,7 +40,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.breakbuddy.data.UserSettings
 import com.example.breakbuddy.session.DayPlan
-import com.example.breakbuddy.ui.components.BreakIdeasSheet
+import com.example.breakbuddy.ui.components.BreakIdeaCards
 import com.example.breakbuddy.ui.components.breakIdeasFrom
 import com.example.breakbuddy.session.Session
 import com.example.breakbuddy.session.SessionState
@@ -113,8 +112,6 @@ private fun RingHome(
     val ringLeft = focus?.let { remainingMs.toFloat() / it.timer.durationMs } ?: 1f
     val nextBreak = plan.breakAfter(block)
     var askEnd by remember { mutableStateOf(false) }
-    var showIdeas by remember { mutableStateOf(false) }
-    val ideas = breakIdeasFrom(settings)
 
     Column(modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Column(
@@ -163,7 +160,16 @@ private fun RingHome(
                 else "${formatDuration(doneMs)} of ${formatHours(plan.goalMinutes)} today",
                 style = MaterialTheme.typography.titleMedium
             )
-            BreakIdeasRow(ideas.size) { showIdeas = true }
+            // Look-only in Ready / Focus; picking happens on the Break screen (step 7).
+            BreakIdeaCards(
+                ideas = breakIdeasFrom(settings),
+                helper = if (nextBreak == null) "Last round · your day is done in ${formatClock(remainingMs)}"
+                else "Pick one when your timer ends · unlocks in ${formatClock(remainingMs)}",
+                pickable = false,
+                pickedId = null,
+                onPick = {},
+                onEdit = onEditBreakIdeas
+            )
         }
 
         // Bottom buttons
@@ -195,17 +201,6 @@ private fun RingHome(
         }
     }
 
-    if (showIdeas) {
-        // Ready / Focus: look only. Picking happens on the Break screen (step 7).
-        BreakIdeasSheet(
-            ideas = ideas,
-            pickable = false,
-            pickedId = null,
-            onPick = {},
-            onEditIdeas = { showIdeas = false; onEditBreakIdeas() },
-            onDismiss = { showIdeas = false }
-        )
-    }
 
     if (askEnd) {
         AlertDialog(
@@ -282,30 +277,6 @@ private fun SmallTextButton(text: String, onClick: () -> Unit) {
     }
 }
 
-/** Compact pill "Break ideas: 5 ✏️". Tapping it opens the break ideas sheet. */
-@Composable
-private fun BreakIdeasRow(count: Int, onOpen: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .shadow(2.dp, CircleShape)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-            .clickable(onClick = onOpen)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text(
-            "Break ideas: $count",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Icon(
-            Icons.Outlined.Edit, contentDescription = "Edit break ideas",
-            tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp)
-        )
-    }
-}
 
 /** Frame for the temporary Break / Day complete stand-ins. */
 @Composable
