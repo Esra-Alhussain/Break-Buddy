@@ -194,6 +194,8 @@ fun BreakBuddyApp(settings: UserSettings, onSettingsChange: (UserSettings) -> Un
                 onSkipBreak = { act { skipBreak(it) } },
                 onEditBreakIdeas = { currentTab = Tab.Settings },
                 onToggleVoice = { onSettingsChange(settings.copy(mochiVoice = !settings.mochiVoice)) },
+                breaksToday = breakLog.day(LocalDate.now()).breaks,
+                onSeeWeek = { currentTab = Tab.Stats },
                 quest = BreakQuestUi(
                     quest = quest,
                     locked = SessionController.isQuestLocked,
@@ -322,18 +324,6 @@ private fun BottomBarItem(tab: Tab, selected: Boolean, onClick: () -> Unit) {
             text = tab.label,
             style = MaterialTheme.typography.labelSmall,
             color = contentColor
-        )
-    }
-}
-
-/** Placeholder for tabs we haven't built yet. */
-@Composable
-private fun EmptyTab(title: String, modifier: Modifier = Modifier) {
-    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

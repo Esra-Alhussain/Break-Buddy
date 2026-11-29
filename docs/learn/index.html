@@ -312,11 +312,19 @@ const STEPS = [
     tip: "The log is saved as plain text lines like \"2026-11-29|3|Move=2,rest=1\". Simple to read, and the app rebuilds the chart and streak from it every time."
   },
   {
-    num: 10, short: "Day complete", title: "Day complete + polish", status: "next",
-    what: "A happy end-of-day screen, final polish, a README and the license.",
-    why: "A kind ending, and a project that judges can understand and run.",
+    num: 10, short: "Day complete", title: "Day complete + polish", status: "done", tested: false,
+    what: "A happy end-of-day screen: sparkly Mochi with its bubble, \"4h focused · 9 breaks · all bamboo eaten 🎋\", the full bamboo track, a kind message and \"See my week\" (opens Stats). Old placeholders removed. Plus a README (what it does, how the hybrid AI works, how to run) and the Apache-2.0 LICENSE.",
+    why: "A kind ending to the day, and a project the judges can understand and run.",
     layers: ["Screens"],
-    preview: phone(`<div class="big">🐼✨</div><div class="t">Day complete!</div><div class="s">4h focused · 9 breaks · all bamboo eaten 🎋</div><div class="btn">See my week</div>`, { tabs: 0 })
+    before: phone(`<div class="t">Day complete 🎋</div><div class="s">The full screen comes in step 10.</div>`, { tabs: 0 }),
+    after: phone(`<div class="big">🎉</div><div class="t">Day complete!</div><div class="card" style="width:70%;text-align:center">We did it! Goal reached!</div><div class="big">🐼✨</div><div class="s">4h focused · 9 breaks · all bamboo eaten 🎋</div><div class="card" style="background:#D8F5EA;text-align:center">You worked hard today. Time to rest and enjoy your evening!</div><div class="btn">See my week</div>`, { tabs: 0 }),
+    files: [
+      ["ui/home/DayCompleteScreen.kt", "The Day complete screen: title pop, Mochi + bubble + sparkles, today's summary, full track, kind message, See my week.", "new"],
+      ["ui/home/HomeScreen.kt · ui/BreakBuddyApp.kt", "Show it when the goal is reached; See my week opens Stats. Removed the old placeholder pieces."],
+      ["README.md", "What the app does, how the hybrid AI works (on device → cloud → built-in), how to run it.", "new"],
+      ["LICENSE", "Apache License 2.0.", "new"]
+    ],
+    tip: "A README is the front door of a project: the first thing judges read. Short sections, what it does, how it works, how to run it."
   }
 ];
 

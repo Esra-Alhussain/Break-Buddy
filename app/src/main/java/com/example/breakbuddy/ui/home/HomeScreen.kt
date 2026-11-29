@@ -95,6 +95,8 @@ fun HomeScreen(
     onEditBreakIdeas: () -> Unit,
     quest: BreakQuestUi = BreakQuestUi(),
     onToggleVoice: () -> Unit = {},
+    breaksToday: Int = 0, // from the saved break log (Day complete summary)
+    onSeeWeek: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val ideas = breakIdeasFrom(settings)
@@ -122,13 +124,14 @@ fun HomeScreen(
             modifier = modifier
         )
         // TEMPORARY placeholder until step 10.
-        SessionState.DayComplete -> PlaceholderLayout(modifier, null, {}) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                MochiBubbleSlot(settings.mochiVoice, onToggleVoice)
-                MochiAlive(sleepiness = 0f, size = 180.dp, sparkles = true)
-            }
-            Placeholder("Day complete 🎋", "The full screen comes in step 10.")
-        }
+        SessionState.DayComplete -> DayCompleteScreen(
+            session = session,
+            breaksToday = breaksToday,
+            voiceOn = settings.mochiVoice,
+            onToggleVoice = onToggleVoice,
+            onSeeWeek = onSeeWeek,
+            modifier = modifier
+        )
     }
     }
 }
@@ -345,36 +348,6 @@ internal fun SmallTextButton(text: String, onClick: () -> Unit) {
     }
 }
 
-
-/** Frame for the temporary Break / Day complete stand-ins. */
-@Composable
-private fun PlaceholderLayout(
-    modifier: Modifier,
-    buttonText: String?,
-    onButton: () -> Unit,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Column(modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-        Column(
-            modifier = Modifier.weight(1f).padding(top = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-            content = content
-        )
-        if (buttonText != null) {
-            Box(Modifier.padding(vertical = 16.dp)) { BigButton(buttonText, onButton) }
-        }
-    }
-}
-
-@Composable
-private fun Placeholder(title: String, note: String) {
-    Spacer(Modifier.height(80.dp))
-    Text(title, style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
-    if (note.isNotEmpty()) {
-        Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
 
 // ---------- text helpers ----------
 
