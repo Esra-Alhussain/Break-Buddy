@@ -113,7 +113,7 @@ fun HomeScreen(
         // TEMPORARY placeholder until step 10.
         SessionState.DayComplete -> PlaceholderLayout(modifier, null, {}) {
             Box {
-                MochiFrame(sleepiness = 0f, size = 180.dp, talking = MochiVoice.speaking, mouth = MochiVoice::mouthOpen)
+                MochiAlive(sleepiness = 0f, size = 180.dp, sparkles = true)
                 MochiTalk.bubble?.let { SpeechBubble(it, settings.mochiVoice, onToggleVoice, Modifier.align(Alignment.TopStart).offset(x = (-60).dp, y = (-40).dp)) }
             }
             Placeholder("Day complete 🎋", "The full screen comes in step 10.")
@@ -183,9 +183,10 @@ private fun RingHome(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     // Not played: the frame follows the energy (100 = awake, 0 = asleep).
-                    MochiFrame(
+                    MochiAlive(
                         sleepiness = 1f - energy / 100f, size = 150.dp,
-                        talking = MochiVoice.speaking, mouth = MochiVoice::mouthOpen // lips follow the voice
+                        slumped = focus != null && !running, // paused
+                        sparkles = session.focusedMs(now) >= plan.goalMinutes * MINUTE_MS * 85 / 100 // near the goal
                     )
                     Text(formatClock(remainingMs), style = MaterialTheme.typography.displayMedium, modifier = Modifier.debugSkipToEnd())
                 }

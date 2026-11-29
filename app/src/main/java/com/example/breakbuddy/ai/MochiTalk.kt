@@ -55,6 +55,10 @@ object MochiTalk {
     var reactions by mutableIntStateOf(0)
         private set
 
+    /** When the last reaction happened (a screen that just opened can still play it). */
+    var reactedAt = 0L
+        private set
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var job: Job? = null
 
@@ -62,6 +66,7 @@ object MochiTalk {
     fun react(context: Context, event: MochiEvent, info: TalkInfo, voiceOn: Boolean) {
         job?.cancel()
         this.event = event
+        reactedAt = System.currentTimeMillis()
         reactions++
         val app = context.applicationContext
         job = scope.launch {

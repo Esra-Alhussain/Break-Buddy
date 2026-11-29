@@ -73,6 +73,13 @@ import com.airbnb.lottie.compose.rememberLottieDynamicProperty
 import com.airbnb.lottie.value.LottieFrameInfo
 import com.airbnb.lottie.value.ScaleXY
 import kotlin.random.Random
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.unit.sp
 import com.example.breakbuddy.ai.MochiEvent
 import com.example.breakbuddy.ai.MochiTalk
 import com.example.breakbuddy.ai.MochiVoice
@@ -182,6 +189,110 @@ fun MochiFrame(
                 transformOrigin = TransformOrigin(0.5f, 0.85f) // breathe up from Mochi's feet
             }
     )
+}
+
+/**
+ * Mochi with body reactions on top of [MochiFrame] (Compose animations, the Lottie file stays the same):
+ *  - hop on Start / Resume / break end,
+ *  - slump while [slumped] (paused),
+ *  - a happy wiggle + waving paw 👋 when the app opens,
+ *  - twinkling sparkles while [sparkles] (near the goal, day complete).
+ * It also talks with the voice (mouth follows [MochiVoice]).
+ */
+@Composable
+fun MochiAlive(
+    sleepiness: Float,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    slumped: Boolean = false,
+    sparkles: Boolean = false
+) {
+    val hop = remember { Animatable(0f) } // dp, negative = up
+    val wiggle = remember { Animatable(0f) } // degrees
+    var waving by remember { mutableStateOf(false) }
+    val slump by animateFloatAsState(if (slumped) 1f else 0f, tween(600), label = "slump")
+
+    // React to each new event once (not again when the screen comes back).
+    val count = MochiTalk.reactions
+    // A screen that opens together with the event (Break finished, Day complete) still plays it.
+    var seen by remember {
+        mutableIntStateOf(if (System.currentTimeMillis() - MochiTalk.reactedAt < 1500) count - 1 else count)
+    }
+    LaunchedEffect(count) {
+        if (count == seen) return@LaunchedEffect
+        seen = count
+        when (MochiTalk.event) {
+            MochiEvent.Start, MochiEvent.Resume, MochiEvent.BreakEnd -> {
+                hop.animateTo(-24f, tween(170, easing = FastOutSlowInEasing))
+                hop.animateTo(0f, spring(dampingRatio = 0.35f, stiffness = 400f))
+            }
+            MochiEvent.AppOpen, MochiEvent.DayComplete -> {
+                waving = true
+                repeat(3) {
+                    wiggle.animateTo(8f, tween(150))
+                    wiggle.animateTo(-8f, tween(150))
+                }
+                wiggle.animateTo(0f, tween(150))
+                delay(600)
+                waving = false
+            }
+            else -> {}
+        }
+    }
+
+    Box(modifier, contentAlignment = Alignment.Center) {
+        MochiFrame(
+            sleepiness = sleepiness, size = size,
+            talking = MochiVoice.speaking, mouth = MochiVoice::mouthOpen,
+            modifier = Modifier.graphicsLayer {
+                translationY = (hop.value + 7f * slump).dp.toPx()
+                rotationZ = wiggle.value - 4f * slump
+                scaleY = 1f - 0.08f * slump
+                scaleX = 1f + 0.03f * slump
+                transformOrigin = TransformOrigin(0.5f, 0.9f)
+            }
+        )
+        if (sparkles) Sparkles(Modifier.size(size))
+        AnimatedVisibility(
+            visible = waving, enter = fadeIn() + scaleIn(), exit = fadeOut(),
+            modifier = Modifier.align(Alignment.TopEnd)
+        ) {
+            val paw by rememberInfiniteTransition(label = "wave").animateFloat(
+                -20f, 25f, infiniteRepeatable(tween(220), RepeatMode.Reverse), label = "paw"
+            )
+            Text(
+                "👋", fontSize = (size.value * 0.2f).sp,
+                modifier = Modifier.graphicsLayer { rotationZ = paw; transformOrigin = TransformOrigin(0.7f, 0.9f) }
+            )
+        }
+    }
+}
+
+/** 6 small golden stars around Mochi that twinkle one after another. */
+@Composable
+private fun Sparkles(modifier: Modifier) {
+    val t by rememberInfiniteTransition(label = "sparkles").animateFloat(
+        0f, 1f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "t"
+    )
+    val spots = listOf(0.12f to 0.25f, 0.88f to 0.2f, 0.06f to 0.62f, 0.94f to 0.58f, 0.3f to 0.06f, 0.72f to 0.04f)
+    Canvas(modifier) {
+        spots.forEachIndexed { i, (x, y) ->
+            val phase = (t + i / spots.size.toFloat()) % 1f
+            val glow = kotlin.math.sin(phase * Math.PI).toFloat() // 0 → 1 → 0
+            if (glow <= 0.05f) return@forEachIndexed
+            val r = size.minDimension * (0.025f + 0.035f * glow)
+            val c = Offset(size.width * x, size.height * y)
+            val star = androidx.compose.ui.graphics.Path().apply {
+                moveTo(c.x, c.y - r)
+                quadraticTo(c.x, c.y, c.x + r, c.y)
+                quadraticTo(c.x, c.y, c.x, c.y + r)
+                quadraticTo(c.x, c.y, c.x - r, c.y)
+                quadraticTo(c.x, c.y, c.x, c.y - r)
+                close()
+            }
+            drawPath(star, Color(0xFFFFC94D).copy(alpha = glow))
+        }
+    }
 }
 
 /** The value the animation file itself has at this frame (used when we don't change it). */

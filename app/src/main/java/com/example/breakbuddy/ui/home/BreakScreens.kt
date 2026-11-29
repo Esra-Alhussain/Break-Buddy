@@ -242,7 +242,7 @@ fun BreakFinishedScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Box {
-                MochiFrame(sleepiness = 0f, size = 200.dp, talking = MochiVoice.speaking, mouth = MochiVoice::mouthOpen)
+                MochiAlive(sleepiness = 0f, size = 200.dp) // hops when the break ends
                 BatteryIcon(100f, Modifier.align(Alignment.TopEnd))
                 MochiTalk.bubble?.let {
                     SpeechBubble(it, voiceOn, onToggleVoice, Modifier.align(Alignment.TopStart).offset(x = (-50).dp, y = (-24).dp))
