@@ -17,6 +17,11 @@ import kotlinx.coroutines.launch
 /** What Mochi knows when it writes a line. */
 data class TalkInfo(val focus: String, val minutesFocused: Int, val goalMinutes: Int)
 
+/** Every phrase [progressWords] can give. */
+val PROGRESS_PHRASES = listOf(
+    "at today's goal", "almost at today's goal", "more than halfway", "halfway there", "a good part of the way", "just getting started"
+)
+
 /** Progress toward today's goal in friendly words, e.g. "halfway there". */
 fun progressWords(minutesFocused: Int, goalMinutes: Int): String {
     val part = if (goalMinutes <= 0) 0f else minutesFocused.toFloat() / goalMinutes

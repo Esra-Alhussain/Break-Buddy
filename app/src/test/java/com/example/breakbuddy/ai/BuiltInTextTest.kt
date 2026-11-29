@@ -52,6 +52,18 @@ class BuiltInTextTest {
     }
 
     @Test
+    fun firstRecordings_areRealBuiltInLines() {
+        val all = BuiltInText.allLines()
+        BuiltInText.FIRST_RECORDINGS.forEach { assertTrue("not a built-in line: $it", it in all) }
+    }
+
+    @Test
+    fun builtIn_prefersLinesWithARecording() {
+        val recorded = "Full energy again!"
+        repeat(10) { assertEquals(recorded, BuiltInText.line(MochiEvent.BreakEnd, hasRecording = { it == recorded })) }
+    }
+
+    @Test
     fun builtIn_pauseLineMentionsProgress() {
         repeat(10) { assertTrue(BuiltInText.line(MochiEvent.Pause, progress = "halfway there").contains("halfway there", ignoreCase = true)) }
     }

@@ -37,8 +37,11 @@ import kotlin.math.sqrt
 
 /**
  * Mochi's voice. Speaks in every phone mode; only the 🔊/🔇 button or the Settings switch turns it off.
- * 1. Natural voice: Gemini's speech model (cloud) turns the line into a human-sounding recording.
- * 2. Backup (offline / slow / error): the phone's own text-to-speech, best voice installed.
+ * 1. Built-in lines that have a natural recording (made once with Gemini's voice, shipped in
+ *    assets/voice) play that recording.
+ * 2. Everything else: the phone's own text-to-speech with the best Google voice, tuned to sound cute.
+ * Gemini's voice is never called while the app runs; only the debug-only [recordMissing] uses it,
+ * to make new recordings for the assets.
  */
 @OptIn(PublicPreviewAPI::class) // Gemini speech output is a preview Firebase feature
 object MochiVoice {
@@ -86,7 +89,7 @@ object MochiVoice {
         this.onStart = onStart
         val appContext = context.applicationContext
         job = scope.launch {
-            val wav = savedRecording(appContext, spoken) ?: naturalVoice(spoken)?.also { save(appContext, spoken, it) }
+            val wav = shippedRecording(appContext, spoken)
             if (wav != null) play(appContext, wav) else phoneVoice(appContext, spoken)
         }
     }
@@ -129,20 +132,51 @@ object MochiVoice {
         return (0.45 + 0.55 * sin(t * 15.0) * (0.55 + 0.45 * sin(t * 2.7))).toFloat().coerceIn(0f, 1f)
     }
 
-    // ---------- saved recordings: each line is recorded by Gemini only once ----------
+    // ---------- natural recordings shipped with the app (assets/voice/<name>.wav) ----------
 
-    private fun recordingFile(context: Context, text: String): File {
-        val hash = java.security.MessageDigest.getInstance("SHA-1")
-            .digest("$GEMINI_VOICE|$text".toByteArray()).joinToString("") { "%02x".format(it) }
-        return File(File(context.filesDir, "voice").apply { mkdirs() }, "$hash.wav")
+    private var shipped: Set<String> = emptySet()
+
+    /** At app start: see which recordings ship with the app, and get the phone voice ready early. */
+    fun prepare(context: Context) {
+        val app = context.applicationContext
+        shipped = app.assets.list("voice").orEmpty().filter { it.endsWith(".wav") }.toSet()
+        Log.i(TAG, "${shipped.size} natural recordings in the app")
+        init(app)
     }
 
-    private suspend fun savedRecording(context: Context, text: String): ByteArray? = withContext(Dispatchers.IO) {
-        recordingFile(context, text).takeIf { it.exists() }?.readBytes()
-    }?.also { Log.i(TAG, "Using saved natural recording") }
+    /** File name of a line's recording: a short fingerprint of the exact text. */
+    fun recordingName(text: String): String =
+        java.security.MessageDigest.getInstance("SHA-1")
+            .digest("$GEMINI_VOICE|${stripEmojis(text)}".toByteArray())
+            .joinToString("") { "%02x".format(it) } + ".wav"
 
-    private suspend fun save(context: Context, text: String, wav: ByteArray) = withContext(Dispatchers.IO) {
-        runCatching { recordingFile(context, text).writeBytes(wav) }
+    /** True if this line has a natural recording in the app. */
+    fun hasRecording(text: String): Boolean = recordingName(text) in shipped
+
+    private suspend fun shippedRecording(context: Context, text: String): ByteArray? {
+        val name = recordingName(text)
+        if (name !in shipped) return null
+        return withContext(Dispatchers.IO) { runCatching { context.assets.open("voice/$name").use { it.readBytes() } }.getOrNull() }
+            ?.also { Log.i(TAG, "Playing natural recording for: $text") }
+    }
+
+    /**
+     * DEBUG ONLY: records [lines] that don't have a recording yet with Gemini's voice (one call each,
+     * stops at the daily limit) into files/voice on the phone, plus files/voice/index.txt
+     * (name → text). tools/pull_voice.sh then copies them into app/src/main/assets/voice.
+     */
+    suspend fun recordMissing(context: Context, lines: List<String>) {
+        val dir = File(context.filesDir, "voice").apply { mkdirs() }
+        for (line in lines) {
+            val name = recordingName(line)
+            if (name in shipped || File(dir, name).exists()) continue
+            val wav = naturalVoice(stripEmojis(line)) ?: break // limit reached or offline: try again another day
+            withContext(Dispatchers.IO) {
+                File(dir, name).writeBytes(wav)
+                File(dir, "index.txt").appendText("$name\t$line\n")
+            }
+            Log.i(TAG, "Recorded natural voice: $line")
+        }
     }
 
     /** After a "quota exceeded" answer, don't ask Gemini again for a while (saves waiting). */
@@ -244,12 +278,15 @@ object MochiVoice {
             })
             tts?.apply {
                 language = Locale.US
-                bestVoice(voices)?.let {
+                voices.orEmpty().filter { it.locale.language == "en" }
+                    .sortedByDescending { it.quality }.take(8)
+                    .forEach { Log.i(TAG, "Available voice: ${it.name} q${it.quality} net=${it.isNetworkConnectionRequired}") }
+                bestVoice(voices, isOnline(appContext))?.let {
                     voice = it
                     Log.i(TAG, "Voice: ${it.name} (quality ${it.quality})")
                 }
-                setPitch(1.1f) // just a little brighter, still natural
-                setSpeechRate(0.95f) // calm and friendly
+                setPitch(1.25f) // higher: a small, cute red panda
+                setSpeechRate(1.0f) // friendly, not slow
             }
             ready = true
             pending?.let { tts?.speak(it, TextToSpeech.QUEUE_FLUSH, null, "mochi") }
@@ -258,15 +295,30 @@ object MochiVoice {
     }
 
     /** Highest quality English voice that is installed; voices stored on the phone first (work offline). */
-    private fun bestVoice(voices: Set<Voice>?): Voice? = voices.orEmpty()
-        .filter { it.locale.language == "en" }
-        .filterNot { it.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) == true }
-        .sortedWith(
+    /**
+     * Google voices that sound warm and young, best first. "sfg" is a soft US female voice.
+     * The -local version works offline; the -network one only when online.
+     */
+    private val PREFERRED_VOICES = listOf("en-us-x-sfg-local", "en-us-x-sfg-network", "en-us-x-tpf-local", "en-us-x-tpf-network")
+
+    private fun bestVoice(voices: Set<Voice>?, online: Boolean): Voice? {
+        val usable = voices.orEmpty()
+            .filter { it.locale.language == "en" }
+            .filterNot { it.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) == true }
+            .filter { online || !it.isNetworkConnectionRequired }
+        PREFERRED_VOICES.forEach { name -> usable.find { it.name == name }?.let { return it } }
+        return usable.sortedWith(
             compareByDescending<Voice> { it.quality }
                 .thenBy { it.isNetworkConnectionRequired } // on-device first
                 .thenBy { if (it.locale.country == "US") 0 else 1 }
-        )
-        .firstOrNull()
+        ).firstOrNull()
+    }
+
+    private fun isOnline(context: Context): Boolean {
+        val cm = context.getSystemService(android.net.ConnectivityManager::class.java) ?: return false
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+        return caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    }
 
     private fun isInstalled(context: Context, pkg: String): Boolean = try {
         context.packageManager.getPackageInfo(pkg, 0)

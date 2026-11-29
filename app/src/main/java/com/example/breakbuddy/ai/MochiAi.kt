@@ -147,7 +147,7 @@ object MochiAi {
         """.trimIndent()
         val result = ask(prompt, maxChars = 70, useModel = lineModel)
             ?.takeIf { it.text !in recentLines }
-            ?: AiText(BuiltInText.line(event, avoid = recentLines, progress = progress), AiSource.BuiltIn)
+            ?: AiText(BuiltInText.line(event, avoid = recentLines, progress = progress, hasRecording = MochiVoice::hasRecording), AiSource.BuiltIn)
         remember(result.text)
         return result
     }

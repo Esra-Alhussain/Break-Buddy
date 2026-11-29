@@ -83,11 +83,41 @@ object BuiltInText {
         MochiEvent.DayComplete to listOf("We did it! Goal reached!", "All bamboo eaten. So proud of you!", "What a day! Rest well tonight.")
     )
 
-    /** A built-in line for [event], not one of the [avoid] lines (recently said) if possible. */
-    fun line(event: MochiEvent, avoid: Collection<String> = emptyList(), progress: String = "on our way"): String {
+    /**
+     * A built-in line for [event], not one of the [avoid] lines (recently said) if possible.
+     * Lines for which [hasRecording] is true (natural voice in the app) are picked first.
+     */
+    fun line(
+        event: MochiEvent,
+        avoid: Collection<String> = emptyList(),
+        progress: String = "on our way",
+        hasRecording: (String) -> Boolean = { false }
+    ): String {
         val all = lines.getValue(event).map { it.replace("{p}", progress).replaceFirstChar { c -> c.uppercase() } }
-        return all.filter { it !in avoid }.ifEmpty { all }.random()
+        val fresh = all.filter { it !in avoid }.ifEmpty { all }
+        return fresh.filter(hasRecording).ifEmpty { fresh }.random()
     }
+
+    /** Every built-in line as it can be spoken (Pause lines once per progress phrase). */
+    fun allLines(): List<String> = lines.flatMap { (_, list) ->
+        list.flatMap { l ->
+            if ("{p}" in l) PROGRESS_PHRASES.map { p -> l.replace("{p}", p).replaceFirstChar { it.uppercase() } } else listOf(l)
+        }
+    }.distinct()
+
+    /** The 10 lines recorded first with the natural voice (welcome, start, pause, break start/end, day complete). */
+    val FIRST_RECORDINGS = listOf(
+        "Hi again! I missed you.",
+        "Yay, you're here!",
+        "Here we go! I'm right beside you.",
+        "One round at a time. Go!",
+        "Take your time. We're halfway there.",
+        "Break time! Flip the phone and rest.",
+        "You earned this. Time to recharge.",
+        "I'm all recharged! Thank you.",
+        "Full energy again!",
+        "We did it! Goal reached!"
+    )
 }
 
 /**
