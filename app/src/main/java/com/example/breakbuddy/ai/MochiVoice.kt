@@ -4,9 +4,14 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.MediaPlayer
+import android.os.SystemClock
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
@@ -27,6 +32,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import java.io.File
 import java.util.Locale
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * Mochi's voice. Speaks in every phone mode; only the 🔊/🔇 button or the Settings switch turns it off.
@@ -60,10 +67,23 @@ object MochiVoice {
     private var ready = false
     private var pending: String? = null // a line that arrived before the phone voice was ready
 
-    fun speak(context: Context, text: String) {
+    /** True while Mochi's voice is actually playing (the screen moves Mochi's mouth). */
+    var speaking by mutableStateOf(false)
+        private set
+
+    private var onStart: (() -> Unit)? = null // tells the screen "the voice starts now": show the bubble
+    private var envelope: FloatArray? = null // loudness of the Gemini recording, one value per 40 ms
+    private const val WINDOW_MS = 40
+
+    /**
+     * Speaks [text]. [onStart] runs once, the moment the sound starts (or right away if the voice
+     * can't speak), so the speech bubble and the voice begin together.
+     */
+    fun speak(context: Context, text: String, onStart: () -> Unit = {}) {
         val spoken = stripEmojis(text)
-        if (spoken.isBlank()) return
-        stop()
+        stop(fire = false)
+        if (spoken.isBlank()) { onStart(); return }
+        this.onStart = onStart
         val appContext = context.applicationContext
         job = scope.launch {
             val wav = naturalVoice(spoken)
@@ -71,12 +91,42 @@ object MochiVoice {
         }
     }
 
-    fun stop() {
+    fun stop() = stop(fire = true)
+
+    /** [fire]: still show a bubble that was waiting for the voice (e.g. when the voice is muted). */
+    private fun stop(fire: Boolean) {
         job?.cancel()
         pending = null
         player?.run { runCatching { stop() }; release() }
         player = null
         tts?.stop()
+        speaking = false
+        envelope = null
+        if (fire) started() else onStart = null
+    }
+
+    /** Runs the waiting onStart once. */
+    private fun started() {
+        val callback = onStart ?: return
+        onStart = null
+        callback()
+    }
+
+    /**
+     * How wide Mochi's mouth should be right now: 0 = closed, 1 = wide open.
+     * Natural voice: follows the real loudness of the recording at the current play position.
+     * Phone voice (we can't hear its sound): a natural-looking talking rhythm.
+     */
+    fun mouthOpen(): Float {
+        if (!speaking) return 0f
+        val p = player
+        val env = envelope
+        if (p != null && env != null) {
+            val pos = runCatching { p.currentPosition }.getOrDefault(0)
+            return env.getOrElse(pos / WINDOW_MS) { 0f }
+        }
+        val t = SystemClock.uptimeMillis() / 1000.0
+        return (0.45 + 0.55 * sin(t * 15.0) * (0.55 + 0.45 * sin(t * 2.7))).toFloat().coerceIn(0f, 1f)
     }
 
     /** Asks Gemini for a recording of the line. Returns WAV bytes, or null if it fails or is too slow. */
@@ -105,12 +155,41 @@ object MochiVoice {
                     .build()
             )
             setDataSource(file.path)
-            setOnCompletionListener { it.release(); if (player === it) player = null }
+            setOnCompletionListener {
+                it.release()
+                if (player === it) { player = null; speaking = false; envelope = null }
+            }
             prepare()
-            start()
         }
+        envelope = loudness(wav)
+        player?.start()
+        speaking = true
+        started() // bubble appears now, together with the first word
         Log.i(TAG, "Speaking with natural voice (Gemini $GEMINI_VOICE)")
     }
+
+    /** Loudness of 16-bit mono WAV audio, one value (0..1) per 40 ms, scaled so normal speech ≈ 1. */
+    private fun loudness(wav: ByteArray): FloatArray? = runCatching {
+        var data = 12 // find the "data" chunk after the header
+        while (data + 8 <= wav.size && String(wav, data, 4, Charsets.US_ASCII) != "data") {
+            data += 8 + java.nio.ByteBuffer.wrap(wav, data + 4, 4).order(java.nio.ByteOrder.LITTLE_ENDIAN).int
+        }
+        data += 8
+        val rate = java.nio.ByteBuffer.wrap(wav, 24, 4).order(java.nio.ByteOrder.LITTLE_ENDIAN).int
+        val perWindow = rate * WINDOW_MS / 1000
+        val samples = (wav.size - data) / 2
+        val rms = FloatArray(samples / perWindow) { w ->
+            var sum = 0.0
+            for (i in 0 until perWindow) {
+                val at = data + (w * perWindow + i) * 2
+                val v = ((wav[at].toInt() and 0xFF) or (wav[at + 1].toInt() shl 8)).toShort().toDouble()
+                sum += v * v
+            }
+            sqrt(sum / perWindow).toFloat()
+        }
+        val loud = rms.sorted().let { it[(it.size * 0.9).toInt().coerceAtMost(it.size - 1)] }.coerceAtLeast(1f)
+        FloatArray(rms.size) { i -> ((rms[i] / loud - 0.08f) / 0.92f).coerceIn(0f, 1f) }
+    }.getOrNull()
 
     private fun phoneVoice(appContext: Context, spoken: String) {
         if (!ready) {
@@ -127,7 +206,15 @@ object MochiVoice {
         val engine = if (isInstalled(appContext, GOOGLE_TTS)) GOOGLE_TTS else null
         tts = TextToSpeech(appContext, { status ->
             Log.i(TAG, if (status == TextToSpeech.SUCCESS) "Voice engine ready (${engine ?: "phone default"})" else "Voice engine failed ($status)")
-            if (status != TextToSpeech.SUCCESS) return@TextToSpeech
+            if (status != TextToSpeech.SUCCESS) { scope.launch { started() }; return@TextToSpeech }
+            tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                // These arrive on a background thread; hop back to the main thread.
+                override fun onStart(id: String?) { scope.launch { speaking = true; started() } }
+                override fun onDone(id: String?) { scope.launch { speaking = false } }
+                @Deprecated("Deprecated in Java")
+                override fun onError(id: String?) { scope.launch { speaking = false; started() } }
+                override fun onStop(id: String?, interrupted: Boolean) { scope.launch { speaking = false } }
+            })
             tts?.apply {
                 language = Locale.US
                 bestVoice(voices)?.let {

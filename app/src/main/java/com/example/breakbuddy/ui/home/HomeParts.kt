@@ -73,6 +73,9 @@ import com.airbnb.lottie.compose.rememberLottieDynamicProperty
 import com.airbnb.lottie.value.LottieFrameInfo
 import com.airbnb.lottie.value.ScaleXY
 import kotlin.random.Random
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
 import com.example.breakbuddy.R
 import com.example.breakbuddy.session.BreakKind
 import com.example.breakbuddy.session.BreakSegment
@@ -87,10 +90,18 @@ import kotlinx.coroutines.delay
  * To feel alive Mochi also:
  *  - breathes (a slow, gentle stretch; deeper when sleepy),
  *  - blinks now and then while awake (the eye layers are squashed for a moment),
- *  - glides between tired and recharged instead of jumping ([smooth]).
+ *  - glides between tired and recharged instead of jumping ([smooth]),
+ *  - moves its mouth while [talking]; [mouth] says how wide it is right now (0 closed … 1 open).
  */
 @Composable
-fun MochiFrame(sleepiness: Float, size: Dp, modifier: Modifier = Modifier, smooth: Boolean = true) {
+fun MochiFrame(
+    sleepiness: Float,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    smooth: Boolean = true,
+    talking: Boolean = false,
+    mouth: () -> Float = { 0f }
+) {
     val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.buddy))
 
     // Smooth changes: e.g. at the end of a break Mochi slowly wakes up instead of snapping awake.
@@ -120,23 +131,46 @@ fun MochiFrame(sleepiness: Float, size: Dp, modifier: Modifier = Modifier, smoot
         }
     }
     val eyeScale: (LottieFrameInfo<ScaleXY>) -> ScaleXY = { info ->
-        val start = info.startValue
-        val end = info.endValue ?: start
-        val p = info.interpolatedKeyframeProgress
-        ScaleXY(
-            start.scaleX + (end.scaleX - start.scaleX) * p,
-            (start.scaleY + (end.scaleY - start.scaleY) * p) * blink.value
-        )
+        val s = lerpScale(info)
+        ScaleXY(s.scaleX, s.scaleY * blink.value)
     }
-    val eyes = rememberLottieDynamicProperties(
+    // Talking: every frame, ask how wide the mouth should be (smoothed so it doesn't flicker).
+    var open by remember { mutableFloatStateOf(0f) }
+    val currentMouth by rememberUpdatedState(mouth)
+    LaunchedEffect(talking) {
+        if (!talking) { open = 0f; return@LaunchedEffect }
+        while (true) {
+            withFrameNanos { }
+            open += (currentMouth().coerceIn(0f, 1f) - open) * 0.45f
+        }
+    }
+    // While talking, the other mouths hide and the round open mouth (the yawn one) opens and closes.
+    val hideMouth: (LottieFrameInfo<Int>) -> Int = { info ->
+        if (talking) 0 else lerpInt(info)
+    }
+    val talkOpacity: (LottieFrameInfo<Int>) -> Int = { info ->
+        if (talking) 100 else lerpInt(info)
+    }
+    val talkScale: (LottieFrameInfo<ScaleXY>) -> ScaleXY = { info ->
+        if (talking) ScaleXY(0.5f + 0.1f * open, 0.12f + 0.5f * open) else lerpScale(info)
+    }
+    val props = rememberLottieDynamicProperties(
         rememberLottieDynamicProperty(LottieProperty.TRANSFORM_SCALE, "eye_left", callback = eyeScale),
-        rememberLottieDynamicProperty(LottieProperty.TRANSFORM_SCALE, "eye_right", callback = eyeScale)
+        rememberLottieDynamicProperty(LottieProperty.TRANSFORM_SCALE, "eye_right", callback = eyeScale),
+        rememberLottieDynamicProperty(LottieProperty.TRANSFORM_OPACITY, "mouth_big_smile", callback = hideMouth),
+        rememberLottieDynamicProperty(LottieProperty.TRANSFORM_OPACITY, "mouth_gentle", callback = hideMouth),
+        rememberLottieDynamicProperty(LottieProperty.TRANSFORM_OPACITY, "mouth_frown", callback = hideMouth),
+        rememberLottieDynamicProperty(LottieProperty.TRANSFORM_OPACITY, "mouth_tired", callback = hideMouth),
+        rememberLottieDynamicProperty(LottieProperty.TRANSFORM_OPACITY, "mouth_sigh", callback = hideMouth),
+        rememberLottieDynamicProperty(LottieProperty.TRANSFORM_OPACITY, "mouth_yawn", callback = talkOpacity),
+        rememberLottieDynamicProperty(LottieProperty.TRANSFORM_SCALE, "mouth_yawn", callback = talkScale)
     )
 
     LottieAnimation(
         composition = composition,
-        progress = { blink.value; sleep }, // reading blink here redraws Mochi on every blink frame
-        dynamicProperties = eyes,
+        // reading blink + mouth here redraws Mochi on every blink / talking frame
+        progress = { blink.value; open; sleep },
+        dynamicProperties = props,
         modifier = modifier
             .size(size)
             .graphicsLayer {
@@ -145,6 +179,20 @@ fun MochiFrame(sleepiness: Float, size: Dp, modifier: Modifier = Modifier, smoot
                 transformOrigin = TransformOrigin(0.5f, 0.85f) // breathe up from Mochi's feet
             }
     )
+}
+
+/** The value the animation file itself has at this frame (used when we don't change it). */
+private fun lerpInt(info: LottieFrameInfo<Int>): Int {
+    val start = info.startValue ?: 100
+    val end = info.endValue ?: start
+    return (start + (end - start) * info.interpolatedKeyframeProgress).toInt()
+}
+
+private fun lerpScale(info: LottieFrameInfo<ScaleXY>): ScaleXY {
+    val start = info.startValue
+    val end = info.endValue ?: start
+    val p = info.interpolatedKeyframeProgress
+    return ScaleXY(start.scaleX + (end.scaleX - start.scaleX) * p, start.scaleY + (end.scaleY - start.scaleY) * p)
 }
 
 val RING_SIZE = 256.dp

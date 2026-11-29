@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.example.breakbuddy.ai.MochiAi
 import com.example.breakbuddy.ai.MochiMoment
 import com.example.breakbuddy.ai.MochiVoice
+import kotlinx.coroutines.delay
 import com.example.breakbuddy.data.UserSettings
 import com.example.breakbuddy.session.DayPlan
 import com.example.breakbuddy.ui.components.BreakIdeaCards
@@ -153,8 +154,14 @@ private fun RingHome(
     var mochiLine by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(moment, block) {
         val line = MochiAi.line(moment, settings.focusForAi, (focusedSoFar / MINUTE_MS).toInt(), plan.goalMinutes).text
-        mochiLine = line
-        if (settings.mochiVoice) MochiVoice.speak(context, line) // read the new line aloud
+        if (settings.mochiVoice) {
+            // The bubble appears the moment the voice starts, so text and voice begin together.
+            MochiVoice.speak(context, line) { mochiLine = line }
+            delay(12_000)
+            mochiLine = line // safety: show it anyway if the voice never started
+        } else {
+            mochiLine = line
+        }
     }
     var askEnd by remember { mutableStateOf(false) }
 
@@ -188,7 +195,10 @@ private fun RingHome(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     // Not played: the frame follows the energy (100 = awake, 0 = asleep).
-                    MochiFrame(sleepiness = 1f - energy / 100f, size = 150.dp)
+                    MochiFrame(
+                        sleepiness = 1f - energy / 100f, size = 150.dp,
+                        talking = MochiVoice.speaking, mouth = MochiVoice::mouthOpen // lips follow the voice
+                    )
                     Text(formatClock(remainingMs), style = MaterialTheme.typography.displayMedium, modifier = Modifier.debugSkipToEnd())
                 }
             }
