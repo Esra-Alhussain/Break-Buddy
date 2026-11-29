@@ -33,9 +33,12 @@ Built-in lines play a natural recording from `app/src/main/assets/voice/` when o
 | Last 5 min | Just 5 more minutes! | – |
 | Last 5 min | Almost break time. Finish strong! | – |
 | Last 5 min | 5 minutes left, you've got this. | – |
-| Break start | ⭐ Break time! Flip the phone and rest. | – |
-| Break start | ⭐ You earned this. Time to recharge. | – |
-| Break start | Bamboo time! Step away for a bit. | – |
+| Break start | ⭐ Break time! Pick what you'd like to do 🍃 | – |
+| Break start | ⭐ You earned this! What will you do on your break? | – |
+| Break start | Bamboo time! Choose something nice below. | – |
+| Idea picked | Great pick! Enjoy it. | – |
+| Idea picked | Ooh, I love that one! | – |
+| Idea picked | Perfect choice. Have fun! | – |
 | Break end | ⭐ I'm all recharged! Thank you. | – |
 | Break end | That felt great. Ready when you are! | – |
 | Break end | ⭐ Full energy again! | – |

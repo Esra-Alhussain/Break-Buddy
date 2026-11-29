@@ -78,7 +78,7 @@ object BuiltInText {
         MochiEvent.Pause to listOf("Pausing. We're {p}!", "Take your time. We're {p}.", "Little pause. {p}, nice!"),
         MochiEvent.Resume to listOf("Welcome back! Let's keep going.", "And we're off again!", "Back to it, together."),
         MochiEvent.LastFive to listOf("Just 5 more minutes!", "Almost break time. Finish strong!", "5 minutes left, you've got this."),
-        MochiEvent.BreakStart to listOf("Break time! Flip the phone and rest.", "You earned this. Time to recharge.", "Bamboo time! Step away for a bit."),
+        MochiEvent.BreakStart to listOf("Break time! Pick what you'd like to do 🍃", "You earned this! What will you do on your break?", "Bamboo time! Choose something nice below."),
         MochiEvent.IdeaPicked to listOf("Great pick! Enjoy it.", "Ooh, I love that one!", "Perfect choice. Have fun!"),
         MochiEvent.BreakEnd to listOf("I'm all recharged! Thank you.", "That felt great. Ready when you are!", "Full energy again!"),
         MochiEvent.DayComplete to listOf("We did it! Goal reached!", "All bamboo eaten. So proud of you!", "What a day! Rest well tonight.")
@@ -113,8 +113,8 @@ object BuiltInText {
         "Here we go! I'm right beside you.",
         "One round at a time. Go!",
         "Take your time. We're halfway there.",
-        "Break time! Flip the phone and rest.",
-        "You earned this. Time to recharge.",
+        "Break time! Pick what you'd like to do 🍃",
+        "You earned this! What will you do on your break?",
         "I'm all recharged! Thank you.",
         "Full energy again!",
         "We did it! Goal reached!"

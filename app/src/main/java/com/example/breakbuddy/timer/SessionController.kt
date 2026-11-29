@@ -34,6 +34,17 @@ object SessionController {
     /** This break's quest (null = not chosen yet; the Break screen picks one). */
     val quest: StateFlow<Quest?> = _quest
 
+    private val _picks = MutableStateFlow<Set<String>>(emptySet())
+    /** Break ideas the user marked as done during this break (several allowed). */
+    val picks: StateFlow<Set<String>> = _picks
+
+    /** Picks of the break that just ended (shown on "Mochi is recharged!"). */
+    private val _lastPicks = MutableStateFlow<Set<String>>(emptySet())
+    val lastPicks: StateFlow<Set<String>> = _lastPicks
+
+    /** Saves to the break log: (break ran to the end?, activities done). Set by the app at start. */
+    var onLog: ((completedBreak: Boolean, activities: Set<String>) -> Unit)? = null
+
     private val _questDone = MutableStateFlow(false)
     /** "Done ✓" was tapped for this break's quest. */
     val questDone: StateFlow<Boolean> = _questDone
@@ -78,11 +89,22 @@ object SessionController {
     private fun set(new: Session) {
         val old = _session.value
         _session.value = new
-        // A new break starts with a fresh quest; all ideas unlock again.
+        // A new break starts with a fresh quest and no picks.
+        val oldBreak = old.state as? SessionState.Break
         val newBreak = new.state as? SessionState.Break
-        if (newBreak != null && (old.state as? SessionState.Break)?.afterFocus != newBreak.afterFocus) {
+        if (newBreak != null && oldBreak?.afterFocus != newBreak.afterFocus) {
             _quest.value = null
             _questDone.value = false
+            _picks.value = emptySet()
+        }
+        // A break just ended (ran out, or skipped): save it with what the user did.
+        if (oldBreak != null && newBreak == null) {
+            val completed = new.state is SessionState.BreakFinished
+            val done = _picks.value
+            _lastPicks.value = done
+            _doneToday.value = done.fold(_doneToday.value) { m, id -> m + (id to (m[id] ?: 0) + 1) }
+            onLog?.invoke(completed || done.isNotEmpty(), done) // counts if it ran to the end or you did something
+            _picks.value = emptySet()
         }
     }
 
@@ -93,14 +115,12 @@ object SessionController {
         if (_session.value.state is SessionState.Break && !isQuestLocked) _quest.value = quest
     }
 
-    /**
-     * "Pick my own": works during the whole break (also after the phone was flipped) until an idea
-     * is picked. The pick then stays until the next break. Returns true if it was picked.
-     */
-    fun pickIdea(quest: Quest): Boolean {
-        if (_session.value.state !is SessionState.Break || _quest.value?.picked == true) return false
-        _quest.value = quest.copy(picked = true)
-        return true
+    /** During a break: tap a break idea to mark it done, tap again to un-mark it. Returns true if now marked. */
+    fun togglePick(id: String): Boolean {
+        if (_session.value.state !is SessionState.Break) return false
+        val marked = id !in _picks.value
+        _picks.value = if (marked) _picks.value + id else _picks.value - id
+        return marked
     }
 
     /** "Done ✓" after the break: counts the idea once for today. */
@@ -108,7 +128,9 @@ object SessionController {
         if (_questDone.value) return
         _questDone.value = true
         val id = _quest.value?.ideaId ?: return
+        if (id in _lastPicks.value) return // already saved with the break
         _doneToday.value = _doneToday.value + (id to (_doneToday.value[id] ?: 0) + 1)
+        onLog?.invoke(false, setOf(id))
     }
 
     // ---------- phone flip (break) ----------
@@ -167,6 +189,9 @@ object SessionController {
         _quest.value = null
         _questDone.value = false
         _doneToday.value = emptyMap()
+        _picks.value = emptySet()
+        _lastPicks.value = emptySet()
+        onLog = null
         autoPausedAt = null
         onTimerFinished = null
     }

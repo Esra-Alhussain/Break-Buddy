@@ -45,6 +45,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import com.example.breakbuddy.ai.MochiAi
 import com.example.breakbuddy.ai.MochiEvent
+import com.example.breakbuddy.data.BreakLog
+import com.example.breakbuddy.data.BreakLogRepository
+import com.example.breakbuddy.ui.components.ideaFor
+import com.example.breakbuddy.ui.stats.StatsScreen
+import java.time.LocalDate
 import com.example.breakbuddy.ai.MochiTalk
 import com.example.breakbuddy.ai.MochiVoice
 import com.example.breakbuddy.ai.TalkInfo
@@ -93,7 +98,11 @@ fun BreakBuddyApp(settings: UserSettings, onSettingsChange: (UserSettings) -> Un
     val nudge by SessionController.nudge.collectAsState()
     val quest by SessionController.quest.collectAsState()
     val questDone by SessionController.questDone.collectAsState()
-    val doneToday by SessionController.doneToday.collectAsState()
+    val picks by SessionController.picks.collectAsState()
+    val lastPicks by SessionController.lastPicks.collectAsState()
+    // Saved break log (Stats + "done today ×N" on the cards, kept after closing the app).
+    val breakLog by remember { BreakLogRepository(context).log }.collectAsState(initial = BreakLog())
+    val doneToday = breakLog.day(LocalDate.now()).activities
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val latestSettings by rememberUpdatedState(settings)
@@ -192,23 +201,26 @@ fun BreakBuddyApp(settings: UserSettings, onSettingsChange: (UserSettings) -> Un
                     doneToday = doneToday,
                     loading = questLoading,
                     onNewQuest = { requestQuest() },
-                    onPickIdea = { id ->
-                        val idea = breakIdeasFrom(settings).find { it.id == id }
-                        // The pick becomes the quest (until the next break) and Mochi says something about it.
-                        if (idea != null && SessionController.pickIdea(Quest(idea.example, idea.id, picked = true))) {
+                    picks = picks,
+                    lastPicks = lastPicks,
+                    onTogglePick = { id ->
+                        // Marked as done → Mochi says something about it (un-marking stays quiet).
+                        if (SessionController.togglePick(id)) {
                             val s = SessionController.session.value
                             MochiTalk.react(
                                 context, MochiEvent.IdeaPicked,
-                                TalkInfo(settings.focusForAi, (s.focusedMs(now) / 60_000).toInt(), s.plan.goalMinutes, pick = idea.name),
+                                TalkInfo(settings.focusForAi, (s.focusedMs(now) / 60_000).toInt(), s.plan.goalMinutes, pick = ideaFor(id).name),
                                 voiceOn = settings.mochiVoice
                             )
+                        } else {
+                            MochiTalk.cancelPreparing(MochiEvent.IdeaPicked) // un-marked: no line about it
                         }
                     },
                     onDone = { SessionController.markQuestDone() }
                 ),
                 modifier = screenModifier
             )
-            Tab.Stats -> EmptyTab("Stats", screenModifier) // filled in step 9
+            Tab.Stats -> StatsScreen(breakLog, LocalDate.now(), screenModifier)
             Tab.Settings -> SettingsScreen(
                 settings,
                 onChange = { new ->

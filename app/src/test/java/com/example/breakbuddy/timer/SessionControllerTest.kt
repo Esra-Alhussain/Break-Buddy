@@ -101,16 +101,22 @@ class SessionControllerTest {
     }
 
     @Test
-    fun pickIdea_worksAfterFlip_andStaysUntilNextBreak() {
+    fun picks_toggle_severalAllowed_andAreSavedWhenTheBreakEnds() {
+        var saved: Pair<Boolean, Set<String>>? = null
+        SessionController.onLog = { completed, acts -> saved = completed to acts }
+        assertFalse(SessionController.togglePick("Move")) // not during focus
         goToBreak()
+        assertTrue(SessionController.togglePick("Move"))
+        assertTrue(SessionController.togglePick("rest"))
+        assertTrue(SessionController.togglePick("Calm"))
+        assertFalse(SessionController.togglePick("Calm")) // tapped again → un-marked
+        assertEquals(setOf("Move", "rest"), SessionController.picks.value)
         SessionController.onFaceDown(26 * min)
-        SessionController.onPickedUp(27 * min) // flipped once: New quest is locked…
-        assertTrue(SessionController.isQuestLocked)
-        assertTrue(SessionController.pickIdea(Quest("Breathe", "Calm"))) // …but picking still works
-        assertEquals("Calm", SessionController.quest.value?.ideaId)
-        assertTrue(SessionController.quest.value?.picked == true)
-        assertFalse(SessionController.pickIdea(Quest("Stretch", "Move"))) // the pick stays
-        assertEquals("Calm", SessionController.quest.value?.ideaId)
+        SessionController.tick(31 * min) // break ran to the end
+        assertEquals(true to setOf("Move", "rest"), saved)
+        assertEquals(setOf("Move", "rest"), SessionController.lastPicks.value)
+        assertTrue(SessionController.picks.value.isEmpty())
+        assertEquals(1, SessionController.doneToday.value["rest"])
     }
 
     @Test

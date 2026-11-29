@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.breakbuddy.ai.MochiVoice
+import com.example.breakbuddy.ui.components.ideaFor
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
@@ -69,7 +70,9 @@ data class BreakQuestUi(
     val done: Boolean = false,
     val doneToday: Map<String, Int> = emptyMap(),
     val onNewQuest: () -> Unit = {},
-    val onPickIdea: (String?) -> Unit = {},
+    val picks: Set<String> = emptySet(), // marked during this break
+    val lastPicks: Set<String> = emptySet(), // marked during the break that just ended
+    val onTogglePick: (String) -> Unit = {},
     val onDone: () -> Unit = {}
 )
 
@@ -104,11 +107,12 @@ fun HomeScreen(
         )
         is SessionState.Break -> BreakScreen(
             session, state, now, ideas, quest.quest, quest.locked, quest.loading, quest.doneToday,
-            quest.onNewQuest, quest.onPickIdea, onSkipBreak, onEditBreakIdeas,
+            quest.onNewQuest, quest.picks, quest.onTogglePick, onSkipBreak, onEditBreakIdeas,
             voiceOn = settings.mochiVoice, onToggleVoice = onToggleVoice, modifier = modifier
         )
         is SessionState.BreakFinished -> BreakFinishedScreen(
             quest = quest.quest,
+            didOnBreak = quest.lastPicks.map { ideaFor(it) },
             questDone = quest.done,
             doneCount = quest.quest?.ideaId?.let { quest.doneToday[it] } ?: 0,
             onDone = quest.onDone,
@@ -229,8 +233,8 @@ private fun RingHome(
                 helper = if (nextBreak == null) "Last round · your day is done in ${formatClock(remainingMs)}"
                 else "Pick one when your timer ends · unlocks in ${formatClock(remainingMs)}",
                 pickable = false,
-                pickedId = null,
-                onPick = {},
+                pickedIds = emptySet(),
+                onToggle = {},
                 onEdit = onEditBreakIdeas,
                 doneToday = doneToday
             )

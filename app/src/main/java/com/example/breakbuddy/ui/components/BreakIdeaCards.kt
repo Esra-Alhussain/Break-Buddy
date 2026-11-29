@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Weekend
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -66,6 +67,17 @@ private val Recharge.example: String
         Recharge.Pet -> "Give your pet a little cuddle"
     }
 
+/** "Just rest": always there, so a quiet mental break counts too. */
+val JustRest = BreakIdea("rest", "Just rest", Icons.Outlined.Weekend, "Sit back and let your mind rest")
+
+/** Any break idea by its id (also ideas the user turned off later), for Stats. */
+fun ideaFor(id: String): BreakIdea = when {
+    id == JustRest.id -> JustRest
+    id.startsWith("custom:") -> BreakIdea(id, id.removePrefix("custom:"), Icons.Filled.Eco, "Your own idea")
+    else -> Recharge.entries.find { it.name == id }?.let { BreakIdea(it.name, it.label, it.icon, it.example) }
+        ?: BreakIdea(id, id, Icons.Filled.Eco, "")
+}
+
 /** The user's break ideas: the recharge chips they turned on + their own added items. */
 fun breakIdeasFrom(settings: UserSettings): List<BreakIdea> =
     Recharge.entries.filter { it in settings.recharge }.map { BreakIdea(it.name, it.label, it.icon, it.example) } +
@@ -76,17 +88,17 @@ fun breakIdeasFrom(settings: UserSettings): List<BreakIdea> =
  * "Your next break 🍃" section: title + Edit link, a helper line, and a swipeable row of compact cards.
  * Reused in two places:
  * - Home (Ready / Focus): [pickable] = false → cards are soft with a small 🔒; tapping one shows [lockedMessage].
- * - Break screen: [pickable] = true → tap a card: it bounces up, settles with a ✓ and a mint border,
- *   then becomes the quest. The other cards fade and lock until the next break.
- * [pickedId] the picked idea (or null). [onPick] gets the tapped id.
+ * - Break screen: [pickable] = true → tap a card to mark it done: it bounces up and settles with a ✓
+ *   and a mint border. Several can be marked; tap again to un-mark. Nothing locks during the break.
+ * [pickedIds] the marked ideas. [onToggle] gets the tapped id.
  */
 @Composable
 fun BreakIdeaCards(
     ideas: List<BreakIdea>,
     helper: String,
     pickable: Boolean,
-    pickedId: String?,
-    onPick: (String?) -> Unit,
+    pickedIds: Set<String>,
+    onToggle: (String) -> Unit,
     onEdit: () -> Unit,
     modifier: Modifier = Modifier,
     doneToday: Map<String, Int> = emptyMap(),
@@ -94,15 +106,6 @@ fun BreakIdeaCards(
     lockedMessage: String = "Available when your break starts"
 ) {
     var hint by remember { mutableStateOf<String?>(null) }
-    // The card being picked right now: it plays its bounce first, then it becomes the quest.
-    var picking by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(picking) {
-        val id = picking ?: return@LaunchedEffect
-        delay(550)
-        onPick(id)
-        picking = null
-    }
-    val chosen = picking ?: pickedId
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -130,15 +133,10 @@ fun BreakIdeaCards(
             modifier = Modifier.offset(x = (-8).dp)
         ) {
             items(ideas, key = { it.id }) { idea ->
-                val isPicked = idea.id == chosen
-                // Locked = can't be picked: not break time yet, or an idea is already picked.
-                val locked = !pickable || (chosen != null && !isPicked)
-                IdeaCard(idea, isPicked, locked, doneToday[idea.id] ?: 0, celebrate = idea.id == picking) {
-                    when {
-                        !pickable -> hint = lockedMessage
-                        chosen != null -> if (!isPicked) hint = "Locked until your next break"
-                        else -> picking = idea.id
-                    }
+                val isPicked = idea.id in pickedIds
+                // Locked only when it isn't break time.
+                IdeaCard(idea, isPicked, locked = !pickable, doneToday[idea.id] ?: 0) {
+                    if (!pickable) hint = lockedMessage else onToggle(idea.id)
                 }
             }
         }
@@ -162,7 +160,7 @@ fun BreakIdeaCards(
 
 /**
  * Compact card: icon + name. Picked = mint with ✓ and border. Locked = soft (faded) with a small 🔒.
- * [celebrate] = just tapped: the card scales up (~1.15×) and settles back with a soft bounce.
+ * When it becomes picked, it scales up (~1.15×) and settles back with a soft bounce.
  */
 @Composable
 private fun IdeaCard(
@@ -170,13 +168,15 @@ private fun IdeaCard(
     isPicked: Boolean,
     locked: Boolean,
     doneCount: Int,
-    celebrate: Boolean = false,
     onClick: () -> Unit
 ) {
     val shape = RoundedCornerShape(18.dp)
     val scale = remember { Animatable(1f) }
-    LaunchedEffect(celebrate) {
-        if (!celebrate) return@LaunchedEffect
+    var wasPicked by remember { mutableStateOf(isPicked) }
+    LaunchedEffect(isPicked) {
+        val justPicked = isPicked && !wasPicked
+        wasPicked = isPicked
+        if (!justPicked) return@LaunchedEffect
         scale.animateTo(1.15f, tween(160, easing = FastOutSlowInEasing))
         scale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 380f))
     }

@@ -295,14 +295,24 @@ const STEPS = [
     tip: "We never \"play\" Mochi's Lottie file. Instead the code picks a frame (how sleepy) and gently stretches or squashes parts of the drawing. That's how one file can show breathing, blinking and every energy level."
   },
   {
-    num: 9, short: "Stats", title: "Stats screen + streak", status: "next",
-    what: "Breaks today, your day streak, a weekly bar chart and a message from Mochi.",
-    why: "Seeing your week helps you keep a healthy rhythm.",
-    layers: ["Screens", "Storage"],
-    preview: phone(`<div class="t">🔥 3 day streak</div><div class="bars"><i style="height:40%"></i><i style="height:70%"></i><i style="height:55%"></i><i style="height:85%"></i><i class="today" style="height:60%"></i><i style="height:8%"></i><i style="height:8%"></i></div><div class="s">6 breaks today</div>`, { tabs: 1 })
+    num: 9, short: "Stats", title: "Stats screen + streak", status: "done", tested: true,
+    what: "The Stats tab: breaks today, day streak, this week's breaks as a bar chart, \"What you did on breaks\" (today / this week, e.g. Just rest ×2) and a kind Mochi line. During a break you can now mark several activities as done (plus a new \"Just rest\" card); they are saved with the date when the break ends.",
+    why: "Seeing your week helps you keep a healthy rhythm, and every kind of break counts, even a quiet rest.",
+    layers: ["Screens", "Storage", "Brain"],
+    before: phone(`<div class="t">Stats</div><div class="s">(empty tab)</div>`, { tabs: 1 }),
+    after: phone(`<div class="t" style="align-self:flex-start">Your breaks</div><div class="chips"><span class="chip">🍃 3 today</span><span class="chip">🔥 2 day streak</span></div><div class="bars"><i style="height:40%"></i><i style="height:70%"></i><i style="height:55%"></i><i style="height:85%"></i><i class="today" style="height:60%"></i><i style="height:8%"></i><i style="height:8%"></i></div><div class="card">🤸 Move my body ×3<br>🛋️ Just rest ×2</div><div class="s">Every break counted! 🎋</div>`, { tabs: 1 }),
+    files: [
+      ["ui/stats/StatsScreen.kt", "The Stats tab: two tiles, the Monday–Sunday bar chart (tap a bar for its number), what you did (today / this week) and Mochi's line.", "new"],
+      ["data/BreakLog.kt", "Saves each day's breaks and activities on the phone, and works out the streak and the week.", "new"],
+      ["timer/SessionController.kt", "Remembers what you marked during a break and saves it when the break ends."],
+      ["ui/components/BreakIdeaCards.kt · ui/home/BreakScreens.kt", "Cards open after Mochi announces the break; tap to mark done (bounce + ✓), tap again to undo; new Just rest card; \"On this break you did\" afterwards."],
+      ["timer/FlipDetector.kt", "Stricter flip check: lying flat, screen covered (proximity sensor), held 1 second."],
+      ["test/…/BreakLogTest.kt · SessionControllerTest.kt", "4 + 1 new checks: saving, streak, week, picks.", "new"]
+    ],
+    tip: "The log is saved as plain text lines like \"2026-11-29|3|Move=2,rest=1\". Simple to read, and the app rebuilds the chart and streak from it every time."
   },
   {
-    num: 10, short: "Day complete", title: "Day complete + polish", status: "later",
+    num: 10, short: "Day complete", title: "Day complete + polish", status: "next",
     what: "A happy end-of-day screen, final polish, a README and the license.",
     why: "A kind ending, and a project that judges can understand and run.",
     layers: ["Screens"],

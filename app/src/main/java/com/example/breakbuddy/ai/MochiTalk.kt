@@ -79,6 +79,11 @@ object MochiTalk {
         }
     }
 
+    /** Drops a line that is still being written for [event] (e.g. the card was un-marked again). */
+    fun cancelPreparing(event: MochiEvent) {
+        if (this.event == event && job?.isActive == true) job?.cancel()
+    }
+
     private fun show(line: String, event: MochiEvent) {
         bubble = line
         bubbleEvent = event

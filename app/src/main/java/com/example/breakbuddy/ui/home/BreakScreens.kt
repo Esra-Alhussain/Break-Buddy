@@ -10,6 +10,10 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import com.example.breakbuddy.ai.MochiEvent
+import com.example.breakbuddy.ui.components.JustRest
+import androidx.compose.runtime.remember
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -74,7 +78,8 @@ fun BreakScreen(
     questLoading: Boolean,
     doneToday: Map<String, Int>,
     onNewQuest: () -> Unit,
-    onPickIdea: (String?) -> Unit,
+    picks: Set<String>,
+    onTogglePick: (String) -> Unit,
     onSkip: () -> Unit,
     onEditIdeas: () -> Unit,
     voiceOn: Boolean = false,
@@ -82,6 +87,11 @@ fun BreakScreen(
     modifier: Modifier = Modifier
 ) {
     val pickScope = rememberCoroutineScope()
+    // Mochi announces the break first ("Break time! Pick what you'd like to do"), then the cards open.
+    var waited by remember(state.afterFocus) { mutableStateOf(false) }
+    LaunchedEffect(state.afterFocus) { delay(6_000); waited = true } // safety if Mochi stays quiet
+    val announced = waited || picks.isNotEmpty() ||
+        MochiTalk.bubbleEvent == MochiEvent.BreakStart || MochiTalk.bubbleEvent == MochiEvent.IdeaPicked
     val timer = state.timer
     val started = timer.isRunning || timer.accumulatedMs > 0
     val progress = timer.elapsed(now).toFloat() / timer.durationMs
@@ -144,17 +154,21 @@ fun BreakScreen(
             }
             }
 
-            // Your break ideas, open during the whole break: tap one to make it your quest.
-            val picked = quest?.takeIf { it.picked }?.ideaId
+            // What you do on this break: tap to mark done (several allowed), tap again to un-mark.
             BreakIdeaCards(
-                ideas = ideas,
-                title = "Pick my own",
-                helper = if (picked != null) "✓ Your pick is set. Enjoy your break!" else "Tap one to make it your quest",
-                pickable = true,
-                pickedId = picked,
-                onPick = onPickIdea,
+                ideas = ideas + JustRest,
+                title = "What will you do? 🍃",
+                helper = when {
+                    !announced -> "Mochi is getting your break ready…"
+                    picks.isEmpty() -> "Tap what you do. Pick as many as you like."
+                    else -> "✓ ${picks.size} done. Every bit counts!"
+                },
+                pickable = announced,
+                pickedIds = picks,
+                onToggle = onTogglePick,
                 onEdit = onEditIdeas,
-                doneToday = doneToday
+                doneToday = doneToday,
+                lockedMessage = "One moment, Mochi is announcing your break"
             )
         }
         Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
@@ -257,6 +271,7 @@ private fun SourceChip(source: AiSource) {
 @Composable
 fun BreakFinishedScreen(
     quest: Quest?,
+    didOnBreak: List<BreakIdea> = emptyList(),
     questDone: Boolean,
     doneCount: Int,
     onDone: () -> Unit,
@@ -282,9 +297,31 @@ fun BreakFinishedScreen(
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            if (quest != null) DoneCard(quest, questDone, doneCount, onDone)
+            if (didOnBreak.isNotEmpty()) DidOnBreakCard(didOnBreak)
+            else if (quest != null) DoneCard(quest, questDone, doneCount, onDone)
         }
         Box(Modifier.padding(vertical = 16.dp)) { BigButton("Start next focus", onStartNext) }
+    }
+}
+
+/** "You did: …" with the activities marked during the break, and a small celebration. */
+@Composable
+private fun DidOnBreakCard(ideas: List<BreakIdea>) {
+    val pop = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { pop.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessLow)) }
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(MintSoft).padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("🎉 🍃 ⭐", fontSize = 32.sp, modifier = Modifier.scale(pop.value))
+        Text("On this break you did:", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
+        ideas.forEach { idea ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(idea.icon, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
+                Text(idea.name, style = MaterialTheme.typography.bodyLarge)
+            }
+        }
     }
 }
 
