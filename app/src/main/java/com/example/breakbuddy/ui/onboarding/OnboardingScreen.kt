@@ -42,10 +42,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.airbnb.lottie.compose.LottieAnimation
-import com.airbnb.lottie.compose.LottieCompositionSpec
-import com.airbnb.lottie.compose.rememberLottieComposition
-import com.example.breakbuddy.R
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.graphicsLayer
+import com.example.breakbuddy.ui.home.BatteryIcon
+import com.example.breakbuddy.ui.home.MochiFrame
 import com.example.breakbuddy.data.FocusType
 import com.example.breakbuddy.data.Recharge
 import com.example.breakbuddy.data.UserSettings
@@ -187,7 +194,7 @@ private fun ColumnScope.WelcomePage() {
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
         )
-        Mochi(progress = 0f, modifier = Modifier.padding(top = 8.dp))
+        MochiFrame(sleepiness = 0f, size = 220.dp, modifier = Modifier.padding(top = 8.dp))
     }
     Text(
         "Let's work smart on what you want to achieve today, without burning out.",
@@ -198,18 +205,66 @@ private fun ColumnScope.WelcomePage() {
     )
 }
 
-/** Static for now; the battery/leaf animation is added in step 10. */
+/**
+ * A looping 8-second story: Mochi focuses and the big battery drains (Mochi gets sleepy),
+ * a leaf floats in, the battery refills (Mochi wakes up). The 3 labels light up in turn.
+ */
 @Composable
 private fun ColumnScope.HowItWorksPage() {
     Title("Focus drains.\nBreaks refill.")
-    Mochi(progress = 0.5f, modifier = Modifier.align(Alignment.CenterHorizontally))
-    Text(
-        "Focus  ·  Energy drains  ·  Break refills",
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth()
+
+    // t goes 0 → 1 over 8 seconds, then starts again. Everything below is worked out from t.
+    val t by rememberInfiniteTransition(label = "story").animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(8000, easing = LinearEasing), RepeatMode.Restart),
+        label = "t"
     )
+    val energy = when {
+        t < 0.45f -> 100f - 85f * (t / 0.45f)               // focus: drains 100 → 15
+        t < 0.62f -> 15f                                    // leaf on its way
+        t < 0.80f -> 15f + 85f * ((t - 0.62f) / 0.18f)      // break: refills 15 → 100
+        else -> 100f                                        // rest a moment, then repeat
+    }
+    val label = when {
+        t < 0.12f -> 0  // Focus
+        t < 0.55f -> 1  // Energy drains
+        else -> 2       // Break refills
+    }
+    // Leaf: floats from the top left into the battery between t = 0.45 and 0.62.
+    val leafP = ((t - 0.45f) / 0.17f).coerceIn(0f, 1f)
+    val leafVisible = t in 0.45f..0.64f
+
+    Box(Modifier.fillMaxWidth().height(220.dp), contentAlignment = Alignment.Center) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            MochiFrame(sleepiness = 1f - energy / 100f, size = 200.dp, smooth = false)
+            Box(contentAlignment = Alignment.Center) {
+                BatteryIcon(energy, width = 52.dp, height = 92.dp)
+                if (leafVisible) {
+                    val wobble = kotlin.math.sin(leafP * 3 * Math.PI).toFloat() * 14f
+                    Icon(
+                        Icons.Filled.Eco, contentDescription = null,
+                        tint = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier
+                            .offset(x = (-150f * (1 - leafP)).dp, y = (-90f * (1 - leafP) + wobble * (1 - leafP)).dp)
+                            .size(36.dp)
+                            .graphicsLayer {
+                                rotationZ = -40f * (1 - leafP)
+                                val shrink = if (leafP > 0.85f) 1f - (leafP - 0.85f) / 0.15f * 0.7f else 1f
+                                scaleX = shrink; scaleY = shrink
+                                alpha = if (t > 0.62f) 1f - (t - 0.62f) / 0.02f else 1f
+                            }
+                    )
+                }
+            }
+        }
+    }
+
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+        listOf("Focus", "Energy drains", "Break refills").forEachIndexed { i, text ->
+            if (i > 0) StoryDot()
+            StoryLabel(text, lit = i == label)
+        }
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Center,
@@ -355,11 +410,23 @@ private fun Leaf(sizeDp: Int) {
     Icon(Icons.Filled.Eco, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(sizeDp.dp))
 }
 
-/** Mochi frozen on one frame: 0 = wide awake, 1 = asleep. */
+/** One of the 3 story labels; the lit one is orange and bold, the others fade back. */
 @Composable
-private fun Mochi(progress: Float, modifier: Modifier = Modifier) {
-    val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.buddy))
-    LottieAnimation(composition = composition, progress = { progress }, modifier = modifier.size(220.dp))
+private fun StoryLabel(text: String, lit: Boolean) {
+    val color by animateColorAsState(
+        if (lit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+        tween(400), label = "label"
+    )
+    Text(
+        text,
+        style = MaterialTheme.typography.labelLarge.copy(fontWeight = if (lit) FontWeight.ExtraBold else FontWeight.Medium),
+        color = color
+    )
+}
+
+@Composable
+private fun StoryDot() {
+    Text("  ·  ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
 }
 
 /** 4 dots; the current one is a wider orange pill. */

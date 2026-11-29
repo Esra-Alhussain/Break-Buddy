@@ -282,15 +282,28 @@ const STEPS = [
     tip: "Hybrid AI means: try the small model inside your phone first (private, works offline, no cost), and only ask the big cloud model when the phone can't. The answer even tells us where it ran."
   },
   {
-    short: "Stats", title: "Stats screen + streak", status: "later",
+    num: "6b", short: "Mochi alive", title: "Mochi animations", status: "done", tested: false,
+    what: "Mochi now breathes slowly, blinks now and then, and glides between tired and recharged instead of jumping. Onboarding screen 2 tells the story in a loop: the big battery drains while Mochi gets sleepy, a leaf floats in, the battery refills and Mochi wakes up. Focus · Energy drains · Break refills light up in turn.",
+    why: "A buddy that moves feels like a friend, and the little story explains the whole app in 8 seconds.",
+    layers: ["Screens"],
+    before: phone(`<div class="t">Focus drains.<br>Breaks refill.</div><div class="big">🐼</div><div class="s">Focus · Energy drains · Break refills</div><div class="s">(Mochi stands still)</div>`),
+    after: phone(`<div class="t">Focus drains.<br>Breaks refill.</div><div style="display:flex;align-items:center;gap:10px"><div class="big">😪</div><div style="font-size:26px">🍃🔋</div></div><div class="s"><span style="color:#ccc">Focus ·</span> <b style="color:#A43716">Energy drains</b> <span style="color:#ccc">· Break refills</span></div><div class="s">Mochi breathes 💤 and blinks 👀</div>`),
+    files: [
+      ["ui/home/HomeParts.kt", "Mochi breathes (a gentle stretch), blinks (its eye layers squash for a moment) and changes smoothly. The battery can now be drawn at any size."],
+      ["ui/onboarding/OnboardingScreen.kt", "Screen 2's looping drain → leaf → refill story with the big battery and the 3 labels lighting up. Screen 1 uses the living Mochi too."]
+    ],
+    tip: "We never \"play\" Mochi's Lottie file. Instead the code picks a frame (how sleepy) and gently stretches or squashes parts of the drawing. That's how one file can show breathing, blinking and every energy level."
+  },
+  {
+    num: 9, short: "Stats", title: "Stats screen + streak", status: "next",
     what: "Breaks today, your day streak, a weekly bar chart and a message from Mochi.",
     why: "Seeing your week helps you keep a healthy rhythm.",
     layers: ["Screens", "Storage"],
     preview: phone(`<div class="t">🔥 3 day streak</div><div class="bars"><i style="height:40%"></i><i style="height:70%"></i><i style="height:55%"></i><i style="height:85%"></i><i class="today" style="height:60%"></i><i style="height:8%"></i><i style="height:8%"></i></div><div class="s">6 breaks today</div>`, { tabs: 1 })
   },
   {
-    short: "Day complete", title: "Day complete + polish", status: "later",
-    what: "A happy end-of-day screen, the animated \"how it works\" onboarding screen, final polish, a README and the license.",
+    num: 10, short: "Day complete", title: "Day complete + polish", status: "later",
+    what: "A happy end-of-day screen, final polish, a README and the license.",
     why: "A kind ending, and a project that judges can understand and run.",
     layers: ["Screens"],
     preview: phone(`<div class="big">🐼✨</div><div class="t">Day complete!</div><div class="s">4h focused · 9 breaks · all bamboo eaten 🎋</div><div class="btn">See my week</div>`, { tabs: 0 })
@@ -311,7 +324,7 @@ STEPS.forEach((s, i) => {
   b.className = "tabbtn " + s.status;
   b.id = "tab-" + (i + 1);
   b.setAttribute("role", "tab");
-  b.innerHTML = `<span class="num">${s.status === "done" ? "✓" : i + 1}</span>${s.short}`;
+  b.innerHTML = `<span class="num">${s.status === "done" ? "✓" : (s.num || i + 1)}</span>${s.short}`;
   b.onclick = () => { location.hash = "step-" + (i + 1); };
   tabsEl.appendChild(b);
 });
@@ -334,7 +347,7 @@ function render(n) {
     : `<h3>Files</h3><p class="later-note">The exact files are listed when we build this step.</p>`;
 
   panelEl.innerHTML = `
-    <span class="status ${s.status}">STEP ${n} · ${STATUS_TEXT[s.status]}${s.status === "done" ? (s.testNote ? " · " + s.testNote : s.tested ? " · tested on phone" : " · waiting for your phone test") : ""}</span>
+    <span class="status ${s.status}">STEP ${s.num || n} ·${STATUS_TEXT[s.status]}${s.status === "done" ? (s.testNote ? " · " + s.testNote : s.tested ? " · tested on phone" : " · waiting for your phone test") : ""}</span>
     <h2>${s.title}</h2>
     <div class="why"><div><b>What we build</b>${s.what}</div><div><b>Why</b>${s.why}</div></div>
     <h3>Which parts of the app ${s.status === "done" ? "did we touch" : "will this touch"}?</h3>

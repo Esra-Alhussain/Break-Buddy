@@ -60,9 +60,19 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import com.airbnb.lottie.LottieProperty
 import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.rememberLottieComposition
+import com.airbnb.lottie.compose.rememberLottieDynamicProperties
+import com.airbnb.lottie.compose.rememberLottieDynamicProperty
+import com.airbnb.lottie.value.LottieFrameInfo
+import com.airbnb.lottie.value.ScaleXY
+import kotlin.random.Random
 import com.example.breakbuddy.R
 import com.example.breakbuddy.session.BreakKind
 import com.example.breakbuddy.session.BreakSegment
@@ -72,14 +82,68 @@ import com.example.breakbuddy.ui.theme.AccentOrange
 import com.example.breakbuddy.ui.theme.MintSoft
 import kotlinx.coroutines.delay
 
-/** Mochi frozen on one frame. [sleepiness] 0 = wide awake, 1 = asleep (never "played"). */
+/**
+ * Mochi on one frame of the animation. [sleepiness] 0 = wide awake, 1 = asleep (never "played").
+ * To feel alive Mochi also:
+ *  - breathes (a slow, gentle stretch; deeper when sleepy),
+ *  - blinks now and then while awake (the eye layers are squashed for a moment),
+ *  - glides between tired and recharged instead of jumping ([smooth]).
+ */
 @Composable
-fun MochiFrame(sleepiness: Float, size: Dp, modifier: Modifier = Modifier) {
+fun MochiFrame(sleepiness: Float, size: Dp, modifier: Modifier = Modifier, smooth: Boolean = true) {
     val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.buddy))
+
+    // Smooth changes: e.g. at the end of a break Mochi slowly wakes up instead of snapping awake.
+    val target = sleepiness.coerceIn(0f, 1f)
+    val animated by animateFloatAsState(target, tween(1200), label = "sleepiness")
+    val sleep = if (smooth) animated else target
+
+    // Breathing: 0 → 1 → 0 over about 3.6 seconds, forever.
+    val breath by rememberInfiniteTransition(label = "breath").animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1800), RepeatMode.Reverse), label = "breath"
+    )
+    val depth = 0.018f + 0.017f * sleep
+
+    // Blinking: 1 = eyes open, 0.1 = closed. Only while Mochi is awake enough (sleepy eyes have lids).
+    val blink = remember { Animatable(1f) }
+    val canBlink = sleep < 0.4f
+    LaunchedEffect(canBlink) {
+        if (!canBlink) { blink.snapTo(1f); return@LaunchedEffect }
+        while (true) {
+            delay(Random.nextLong(2500, 5500))
+            repeat(if (Random.nextInt(4) == 0) 2 else 1) { // sometimes a double blink
+                blink.animateTo(0.1f, tween(70))
+                blink.animateTo(1f, tween(110))
+                delay(120)
+            }
+        }
+    }
+    val eyeScale: (LottieFrameInfo<ScaleXY>) -> ScaleXY = { info ->
+        val start = info.startValue
+        val end = info.endValue ?: start
+        val p = info.interpolatedKeyframeProgress
+        ScaleXY(
+            start.scaleX + (end.scaleX - start.scaleX) * p,
+            (start.scaleY + (end.scaleY - start.scaleY) * p) * blink.value
+        )
+    }
+    val eyes = rememberLottieDynamicProperties(
+        rememberLottieDynamicProperty(LottieProperty.TRANSFORM_SCALE, "eye_left", callback = eyeScale),
+        rememberLottieDynamicProperty(LottieProperty.TRANSFORM_SCALE, "eye_right", callback = eyeScale)
+    )
+
     LottieAnimation(
         composition = composition,
-        progress = { sleepiness.coerceIn(0f, 1f) },
-        modifier = modifier.size(size)
+        progress = { blink.value; sleep }, // reading blink here redraws Mochi on every blink frame
+        dynamicProperties = eyes,
+        modifier = modifier
+            .size(size)
+            .graphicsLayer {
+                scaleY = 1f + depth * breath
+                scaleX = 1f + depth * 0.3f * breath
+                transformOrigin = TransformOrigin(0.5f, 0.85f) // breathe up from Mochi's feet
+            }
     )
 }
 
@@ -120,29 +184,31 @@ fun FocusRing(
 
 /** Small battery: green ≥60, yellow ≥30, red <30. No text. */
 @Composable
-fun BatteryIcon(energy: Float, modifier: Modifier = Modifier) {
+fun BatteryIcon(energy: Float, modifier: Modifier = Modifier, width: Dp = 16.dp, height: Dp = 28.dp) {
     val outline = MaterialTheme.colorScheme.outline
     val fillColor = when {
         energy >= 60f -> Color(0xFF4CAF50)
         energy >= 30f -> Color(0xFFF4B400)
         else -> Color(0xFFE53935)
     }
-    Canvas(modifier.size(width = 16.dp, height = 28.dp)) {
-        val line = 2.dp.toPx()
-        val capH = 3.dp.toPx()
+    Canvas(modifier.size(width = width, height = height)) {
+        // Everything scales with the size, so the same battery works small (Home) and big (onboarding).
+        val k = size.width / 16.dp.toPx()
+        val line = 2.dp.toPx() * k
+        val capH = 3.dp.toPx() * k
         val capW = size.width * 0.45f
-        drawRoundRect(outline, Offset((size.width - capW) / 2, 0f), Size(capW, capH), CornerRadius(1.dp.toPx()))
+        drawRoundRect(outline, Offset((size.width - capW) / 2, 0f), Size(capW, capH), CornerRadius(1.dp.toPx() * k))
         val bodyH = size.height - capH
         drawRoundRect(
             outline, Offset(line / 2, capH + line / 2), Size(size.width - line, bodyH - line),
-            CornerRadius(3.dp.toPx()), style = Stroke(line)
+            CornerRadius(3.dp.toPx() * k), style = Stroke(line)
         )
-        val pad = line + 1.dp.toPx()
+        val pad = line + 1.dp.toPx() * k
         val fillH = (bodyH - 2 * pad) * (energy / 100f).coerceIn(0f, 1f)
         if (fillH > 0f) {
             drawRoundRect(
                 fillColor, Offset(pad, size.height - pad - fillH), Size(size.width - 2 * pad, fillH),
-                CornerRadius(1.5.dp.toPx())
+                CornerRadius(1.5.dp.toPx() * k)
             )
         }
     }
