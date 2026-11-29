@@ -73,6 +73,10 @@ import com.airbnb.lottie.compose.rememberLottieDynamicProperty
 import com.airbnb.lottie.value.LottieFrameInfo
 import com.airbnb.lottie.value.ScaleXY
 import kotlin.random.Random
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.ui.draw.drawBehind
+import kotlinx.coroutines.launch
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
@@ -385,7 +389,8 @@ fun BambooTrack(
     blockFill: List<Float>,
     upcomingBlock: Int,
     showMarker: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    hopping: Boolean = false // the timer runs → Mochi's marker hops along
 ) {
     val goal = plan.goalMinutes.toFloat()
     val blocks = plan.focusBlocks
@@ -423,23 +428,49 @@ fun BambooTrack(
             val eaten = brk.afterFocus < upcomingBlock
             val isNext = brk == nextBreak
             val badge = (if (brk.kind == BreakKind.Long) 32.dp else 24.dp) * scale
+
+            // Pop: a leaf that was just eaten grows, bounces and turns into a ✓ (once per leaf).
+            val id = brk.afterFocus
+            val pop = remember(id) { Animatable(1f) }
+            val burst = remember(id) { Animatable(0f) }
+            var showCheck by remember(id) { mutableStateOf(eaten && id in PoppedLeaves.ids) }
+            LaunchedEffect(id, eaten) {
+                if (!eaten) { PoppedLeaves.ids.remove(id); showCheck = false; return@LaunchedEffect }
+                if (id in PoppedLeaves.ids) { showCheck = true; return@LaunchedEffect }
+                PoppedLeaves.ids.add(id)
+                delay(500) // let the screen settle so you see it
+                pop.animateTo(1.5f, tween(180, easing = FastOutSlowInEasing))
+                showCheck = true
+                launch { burst.snapTo(0.01f); burst.animateTo(1f, tween(500)); burst.snapTo(0f) }
+                pop.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 500f))
+            }
+            val burstColor = MaterialTheme.colorScheme.secondary
             Box(
                 Modifier
                     .offset(x = (width * pos - badge / 2).coerceIn(0.dp, width - badge))
                     .size(badge)
-                    .scale(if (isNext) pulse else 1f)
+                    .drawBehind { // a mint ring flying out when the leaf pops
+                        if (burst.value > 0f) drawCircle(
+                            burstColor.copy(alpha = 1f - burst.value),
+                            radius = size.minDimension / 2 * (1f + burst.value),
+                            style = Stroke(2.dp.toPx())
+                        )
+                    }
+                    .scale(if (isNext) pulse else pop.value)
                     .shadow(1.dp, CircleShape)
                     .clip(CircleShape)
-                    .background(if (eaten) MaterialTheme.colorScheme.surfaceContainerLow else MintSoft)
+                    .background(if (showCheck) MaterialTheme.colorScheme.surfaceContainerLow else MintSoft)
                     .clickable { tapped = brk.afterFocus },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    if (eaten) Icons.Filled.Check else Icons.Filled.Eco,
-                    contentDescription = brk.label(),
-                    tint = if (eaten) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.size(badge * 0.58f)
-                )
+                Crossfade(showCheck, label = "leafToCheck") { done ->
+                    Icon(
+                        if (done) Icons.Filled.Check else Icons.Filled.Eco,
+                        contentDescription = brk.label(),
+                        tint = if (done) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.size(badge * 0.58f)
+                    )
+                }
                 if (tapped == brk.afterFocus) {
                     LeafLabel(brk.label(), above = badge) { tapped = null }
                 }
@@ -451,10 +482,22 @@ fun BambooTrack(
             ((starts[i + 1] - starts[i]) * blockFill.getOrElse(i) { 0f }.coerceIn(0f, 1f)).toDouble()
         }.toFloat()
         val marker = 28.dp * scale.coerceAtLeast(0.8f)
+        // Glides smoothly to its new spot, and hops every few seconds while the timer runs.
+        val markerX by animateDpAsState((width * markerPos - marker / 2).coerceIn(0.dp, width - marker), tween(600), label = "markerX")
+        val hop = remember { Animatable(0f) }
+        LaunchedEffect(hopping) {
+            if (!hopping) { hop.animateTo(0f); return@LaunchedEffect }
+            while (true) {
+                hop.animateTo(-10f, tween(160, easing = FastOutSlowInEasing))
+                hop.animateTo(0f, spring(dampingRatio = 0.4f, stiffness = 600f))
+                delay(3000)
+            }
+        }
         if (showMarker) {
             Box(
                 Modifier
-                    .offset(x = (width * markerPos - marker / 2).coerceIn(0.dp, width - marker))
+                    .offset(x = markerX)
+                    .graphicsLayer { translationY = hop.value.dp.toPx() }
                     .size(marker)
                     .shadow(3.dp, CircleShape)
                     .clip(CircleShape)
@@ -475,6 +518,9 @@ fun BambooTrack(
         }
     }
 }
+
+/** Leaves whose "pop into ✓" was already shown (kept while the app runs, so each pops once). */
+private object PoppedLeaves { val ids = mutableSetOf<Int>() }
 
 /** Small dark bubble above a leaf; disappears after 2 seconds or when you tap elsewhere. */
 @Composable
