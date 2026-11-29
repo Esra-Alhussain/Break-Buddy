@@ -64,6 +64,11 @@ class BuiltInTextTest {
     }
 
     @Test
+    fun clean_removesStageDirections() {
+        assertEquals("Let's do a tiny bit of work.", cleanAiText("*Yawns* Let's do a tiny bit of work.", 60))
+    }
+
+    @Test
     fun builtIn_pauseLineMentionsProgress() {
         repeat(10) { assertTrue(BuiltInText.line(MochiEvent.Pause, progress = "halfway there").contains("halfway there", ignoreCase = true)) }
     }

@@ -112,9 +112,9 @@ fun HomeScreen(
         )
         // TEMPORARY placeholder until step 10.
         SessionState.DayComplete -> PlaceholderLayout(modifier, null, {}) {
-            Box {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                MochiBubbleSlot(settings.mochiVoice, onToggleVoice)
                 MochiAlive(sleepiness = 0f, size = 180.dp, sparkles = true)
-                MochiTalk.bubble?.let { SpeechBubble(it, settings.mochiVoice, onToggleVoice, Modifier.align(Alignment.TopStart).offset(x = (-60).dp, y = (-40).dp)) }
             }
             Placeholder("Day complete 🎋", "The full screen comes in step 10.")
         }
@@ -149,8 +149,6 @@ private fun RingHome(
     val ringLeft = focus?.let { remainingMs.toFloat() / it.timer.durationMs } ?: 1f
     val nextBreak = plan.breakAfter(block)
 
-    // "Mochi talks": the bubble shows Mochi's latest reaction (see MochiTalk).
-    val mochiLine = MochiTalk.bubble
     var askEnd by remember { mutableStateOf(false) }
 
     Column(modifier.fillMaxSize().padding(horizontal = 20.dp)) {
@@ -177,10 +175,10 @@ private fun RingHome(
                 )
             }
 
-            FocusRing(
-                remaining = ringLeft, energy = energy, bubble = mochiLine,
-                voiceOn = settings.mochiVoice, onToggleVoice = onToggleVoice
-            ) {
+            // Bubble above the ring (never on top of Mochi), then the ring right under it.
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            MochiBubbleSlot(settings.mochiVoice, onToggleVoice)
+            FocusRing(remaining = ringLeft, energy = energy) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     // Not played: the frame follows the energy (100 = awake, 0 = asleep).
                     MochiAlive(
@@ -190,6 +188,7 @@ private fun RingHome(
                     )
                     Text(formatClock(remainingMs), style = MaterialTheme.typography.displayMedium, modifier = Modifier.debugSkipToEnd())
                 }
+            }
             }
 
             BambooTrack(plan, session.blockFill(now), upcomingBlock = block, showMarker = focus != null)

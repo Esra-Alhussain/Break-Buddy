@@ -73,13 +73,10 @@ import com.airbnb.lottie.compose.rememberLottieDynamicProperty
 import com.airbnb.lottie.value.LottieFrameInfo
 import com.airbnb.lottie.value.ScaleXY
 import kotlin.random.Random
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.ui.unit.sp
 import com.example.breakbuddy.ai.MochiEvent
 import com.example.breakbuddy.ai.MochiTalk
 import com.example.breakbuddy.ai.MochiVoice
@@ -195,7 +192,7 @@ fun MochiFrame(
  * Mochi with body reactions on top of [MochiFrame] (Compose animations, the Lottie file stays the same):
  *  - hop on Start / Resume / break end,
  *  - slump while [slumped] (paused),
- *  - a happy wiggle + waving paw 👋 when the app opens,
+ *  - a happy wiggle when the app opens,
  *  - twinkling sparkles while [sparkles] (near the goal, day complete).
  * It also talks with the voice (mouth follows [MochiVoice]).
  */
@@ -209,7 +206,6 @@ fun MochiAlive(
 ) {
     val hop = remember { Animatable(0f) } // dp, negative = up
     val wiggle = remember { Animatable(0f) } // degrees
-    var waving by remember { mutableStateOf(false) }
     val slump by animateFloatAsState(if (slumped) 1f else 0f, tween(600), label = "slump")
 
     // React to each new event once (not again when the screen comes back).
@@ -227,14 +223,11 @@ fun MochiAlive(
                 hop.animateTo(0f, spring(dampingRatio = 0.35f, stiffness = 400f))
             }
             MochiEvent.AppOpen, MochiEvent.DayComplete -> {
-                waving = true
                 repeat(3) {
                     wiggle.animateTo(8f, tween(150))
                     wiggle.animateTo(-8f, tween(150))
                 }
                 wiggle.animateTo(0f, tween(150))
-                delay(600)
-                waving = false
             }
             else -> {}
         }
@@ -253,18 +246,6 @@ fun MochiAlive(
             }
         )
         if (sparkles) Sparkles(Modifier.size(size))
-        AnimatedVisibility(
-            visible = waving, enter = fadeIn() + scaleIn(), exit = fadeOut(),
-            modifier = Modifier.align(Alignment.TopEnd)
-        ) {
-            val paw by rememberInfiniteTransition(label = "wave").animateFloat(
-                -20f, 25f, infiniteRepeatable(tween(220), RepeatMode.Reverse), label = "paw"
-            )
-            Text(
-                "👋", fontSize = (size.value * 0.2f).sp,
-                modifier = Modifier.graphicsLayer { rotationZ = paw; transformOrigin = TransformOrigin(0.7f, 0.9f) }
-            )
-        }
     }
 }
 
@@ -322,9 +303,6 @@ fun FocusRing(
     modifier: Modifier = Modifier,
     color: Color = AccentOrange, // mint for breaks
     trackColor: Color = MaterialTheme.colorScheme.surfaceContainer,
-    bubble: String? = null, // Mochi's speech bubble (top-left of the ring)
-    voiceOn: Boolean = false, // 🔊 / 🔇 on the bubble
-    onToggleVoice: () -> Unit = {},
     content: @Composable () -> Unit
 ) {
     Box(modifier = modifier.size(RING_SIZE), contentAlignment = Alignment.Center) {
@@ -340,7 +318,6 @@ fun FocusRing(
         }
         content()
         BatteryIcon(energy, Modifier.align(Alignment.TopEnd))
-        if (bubble != null) SpeechBubble(bubble, voiceOn, onToggleVoice, Modifier.align(Alignment.TopStart))
     }
 }
 
@@ -536,15 +513,26 @@ fun Modifier.debugSkipToEnd(): Modifier {
     }
 }
 
-/** White speech bubble with a small tail pointing down-right toward Mochi. Text fades when it changes. */
+/**
+ * Mochi's speech bubble, placed OUTSIDE the ring just above it, so it never covers Mochi.
+ * Fixed height, so the ring doesn't move when a line appears. Empty until Mochi says something.
+ */
+@Composable
+fun MochiBubbleSlot(voiceOn: Boolean, onToggleVoice: (() -> Unit)?, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(70.dp), contentAlignment = Alignment.BottomCenter) {
+        MochiTalk.bubble?.let { SpeechBubble(it, voiceOn, onToggleVoice) }
+    }
+}
+
+/** White speech bubble (max 2 lines) with a small tail in the middle pointing down at Mochi. Text fades when it changes. */
 @Composable
 fun SpeechBubble(text: String, voiceOn: Boolean, onToggleVoice: (() -> Unit)?, modifier: Modifier = Modifier) {
     val bubbleColor = MaterialTheme.colorScheme.surfaceContainerLowest
     AnimatedContent(targetState = text, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "bubble", modifier = modifier) { line ->
-        Column(horizontalAlignment = Alignment.End) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Row(
                 modifier = Modifier
-                    .widthIn(max = 170.dp)
+                    .widthIn(max = 290.dp)
                     .shadow(3.dp, RoundedCornerShape(16.dp))
                     .clip(RoundedCornerShape(16.dp))
                     .background(bubbleColor)
@@ -555,6 +543,9 @@ fun SpeechBubble(text: String, voiceOn: Boolean, onToggleVoice: (() -> Unit)?, m
                     line,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier.weight(1f, fill = false).padding(vertical = 4.dp)
                 )
                 // Small speaker: tap to mute / unmute Mochi's voice
@@ -570,9 +561,9 @@ fun SpeechBubble(text: String, voiceOn: Boolean, onToggleVoice: (() -> Unit)?, m
                 )
             }
             // tail
-            Canvas(Modifier.padding(end = 18.dp).size(width = 14.dp, height = 8.dp)) {
+            Canvas(Modifier.size(width = 16.dp, height = 9.dp)) {
                 val path = androidx.compose.ui.graphics.Path().apply {
-                    moveTo(0f, 0f); lineTo(size.width, 0f); lineTo(size.width * 0.8f, size.height); close()
+                    moveTo(0f, 0f); lineTo(size.width, 0f); lineTo(size.width / 2, size.height); close()
                 }
                 drawPath(path, bubbleColor)
             }

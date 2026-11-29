@@ -145,7 +145,7 @@ object MochiAi {
             Rules: friendly and encouraging, no medical or health claims, no hashtags, at most one emoji (never 🐼, Mochi is a red panda).
             Reply with only the sentence.
         """.trimIndent()
-        val result = ask(prompt, maxChars = 70, useModel = lineModel)
+        val result = ask(prompt, maxChars = 60, useModel = lineModel) // fits 2 lines in the bubble
             ?.takeIf { it.text !in recentLines }
             ?: AiText(BuiltInText.line(event, avoid = recentLines, progress = progress, hasRecording = MochiVoice::hasRecording), AiSource.BuiltIn)
         remember(result.text)

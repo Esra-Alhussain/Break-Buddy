@@ -116,12 +116,14 @@ fun BreakScreen(
                 )
             }
 
+            // Bubble between the quest card and the ring (never on top of Mochi).
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            MochiBubbleSlot(voiceOn, onToggleVoice)
             FocusRing(
                 remaining = 1f - progress,
                 energy = refill * progress, // battery fills up during the break
                 color = MaterialTheme.colorScheme.secondary,
-                trackColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                bubble = MochiTalk.bubble, voiceOn = voiceOn, onToggleVoice = onToggleVoice
+                trackColor = MaterialTheme.colorScheme.surfaceContainerLowest
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     MochiFrame(
@@ -139,6 +141,7 @@ fun BreakScreen(
                     )
                     Text(formatClock(timer.remaining(now)), style = MaterialTheme.typography.displayMedium, modifier = Modifier.debugSkipToEnd())
                 }
+            }
             }
         }
         Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
@@ -241,12 +244,10 @@ fun BreakFinishedScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            MochiBubbleSlot(voiceOn, onToggleVoice)
             Box {
                 MochiAlive(sleepiness = 0f, size = 200.dp) // hops when the break ends
                 BatteryIcon(100f, Modifier.align(Alignment.TopEnd))
-                MochiTalk.bubble?.let {
-                    SpeechBubble(it, voiceOn, onToggleVoice, Modifier.align(Alignment.TopStart).offset(x = (-50).dp, y = (-24).dp))
-                }
             }
             Text("Mochi is recharged! ⚡", style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
             Text(

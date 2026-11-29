@@ -127,6 +127,10 @@ object BuiltInText {
 fun cleanAiText(raw: String?, maxChars: Int): String? {
     val firstLine = raw?.lineSequence()?.map { it.trim() }?.firstOrNull { it.isNotEmpty() } ?: return null
     val text = firstLine
+        .replace(Regex("""\*[^*]*\*"""), " ") // stage directions like *yawns*
+        .replace("*", "")
+        .replace(Regex("""\s+"""), " ")
+        .trim()
         .removePrefix("Mochi:").trim()
         .trim('"', '“', '”', '\'', '*')
         .trim()
