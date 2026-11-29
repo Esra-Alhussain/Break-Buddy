@@ -53,6 +53,11 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.graphicsLayer
 import com.example.breakbuddy.ui.home.BatteryIcon
 import com.example.breakbuddy.ui.home.MochiFrame
+import com.example.breakbuddy.ui.home.MochiSaysAboutFocus
+import com.example.breakbuddy.ai.MochiEvent
+import com.example.breakbuddy.ai.MochiTalk
+import com.example.breakbuddy.ai.TalkInfo
+import androidx.compose.ui.platform.LocalContext
 import com.example.breakbuddy.data.FocusType
 import com.example.breakbuddy.data.Recharge
 import com.example.breakbuddy.data.UserSettings
@@ -86,6 +91,7 @@ fun OnboardingScreen(onFinish: (UserSettings) -> Unit) {
     var customFocus by rememberSaveable { mutableStateOf(defaults.customFocus) }
     var customRecharge by rememberSaveable { mutableStateOf(defaults.customRecharge) }
     var customRechargeOn by rememberSaveable { mutableStateOf(defaults.customRechargeOn) }
+    val context = LocalContext.current
 
     // Phone's back button goes to the previous welcome screen.
     BackHandler(enabled = page > 0) { page-- }
@@ -121,7 +127,14 @@ fun OnboardingScreen(onFinish: (UserSettings) -> Unit) {
                 1 -> HowItWorksPage()
                 2 -> FocusPage(
                     focusType = focusType,
-                    onFocusType = { focusType = it },
+                    onFocusType = {
+                        if (it != focusType) {
+                            // Mochi reacts to your choice (bubble + voice).
+                            val choice = defaults.copy(focusType = it, customFocus = customFocus)
+                            MochiTalk.react(context, MochiEvent.FocusChosen, TalkInfo(choice.focusForAi, 0, goalHours * 60), voiceOn = true)
+                        }
+                        focusType = it
+                    },
                     customFocus = customFocus,
                     onCustomFocus = { customFocus = it },
                     goalHours = goalHours,
@@ -308,6 +321,7 @@ private fun FocusPage(
         if (focusType == FocusType.Other) {
             ShortTextField(initial = customFocus, placeholder = "What is it?", onValueChange = onCustomFocus)
         }
+        MochiSaysAboutFocus()
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("How long do you want to focus today?", style = MaterialTheme.typography.titleMedium)

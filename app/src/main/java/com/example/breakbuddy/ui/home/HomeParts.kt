@@ -73,6 +73,9 @@ import com.airbnb.lottie.compose.rememberLottieDynamicProperty
 import com.airbnb.lottie.value.LottieFrameInfo
 import com.airbnb.lottie.value.ScaleXY
 import kotlin.random.Random
+import com.example.breakbuddy.ai.MochiEvent
+import com.example.breakbuddy.ai.MochiTalk
+import com.example.breakbuddy.ai.MochiVoice
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
@@ -262,6 +265,20 @@ fun BatteryIcon(energy: Float, modifier: Modifier = Modifier, width: Dp = 16.dp,
     }
 }
 
+/**
+ * Small Mochi with its speech bubble, shown where you pick your focus (Settings, welcome screens)
+ * right after you choose: Mochi reacts to your choice.
+ */
+@Composable
+fun MochiSaysAboutFocus(modifier: Modifier = Modifier) {
+    val line = MochiTalk.bubble
+    if (line == null || MochiTalk.bubbleEvent != MochiEvent.FocusChosen) return
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        SpeechBubble(line, voiceOn = false, onToggleVoice = null)
+        MochiFrame(sleepiness = 0f, size = 80.dp, talking = MochiVoice.speaking, mouth = MochiVoice::mouthOpen)
+    }
+}
+
 /** "5-min break" / "15-min long break" */
 fun BreakSegment.label(): String =
     if (kind == BreakKind.Long) "$minutes-min long break" else "$minutes-min break"
@@ -410,7 +427,7 @@ fun Modifier.debugSkipToEnd(): Modifier {
 
 /** White speech bubble with a small tail pointing down-right toward Mochi. Text fades when it changes. */
 @Composable
-fun SpeechBubble(text: String, voiceOn: Boolean, onToggleVoice: () -> Unit, modifier: Modifier = Modifier) {
+fun SpeechBubble(text: String, voiceOn: Boolean, onToggleVoice: (() -> Unit)?, modifier: Modifier = Modifier) {
     val bubbleColor = MaterialTheme.colorScheme.surfaceContainerLowest
     AnimatedContent(targetState = text, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "bubble", modifier = modifier) { line ->
         Column(horizontalAlignment = Alignment.End) {
@@ -420,7 +437,7 @@ fun SpeechBubble(text: String, voiceOn: Boolean, onToggleVoice: () -> Unit, modi
                     .shadow(3.dp, RoundedCornerShape(16.dp))
                     .clip(RoundedCornerShape(16.dp))
                     .background(bubbleColor)
-                    .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                    .padding(start = 12.dp, end = if (onToggleVoice != null) 4.dp else 12.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -430,7 +447,7 @@ fun SpeechBubble(text: String, voiceOn: Boolean, onToggleVoice: () -> Unit, modi
                     modifier = Modifier.weight(1f, fill = false).padding(vertical = 4.dp)
                 )
                 // Small speaker: tap to mute / unmute Mochi's voice
-                Icon(
+                if (onToggleVoice != null) Icon(
                     if (voiceOn) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
                     contentDescription = if (voiceOn) "Mute Mochi's voice" else "Unmute Mochi's voice",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,

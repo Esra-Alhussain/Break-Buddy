@@ -39,6 +39,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.breakbuddy.ai.AiSource
+import com.example.breakbuddy.ai.MochiTalk
+import com.example.breakbuddy.ai.MochiVoice
+import androidx.compose.foundation.layout.offset
 import com.example.breakbuddy.session.Energy
 import com.example.breakbuddy.session.Session
 import com.example.breakbuddy.session.SessionState
@@ -65,6 +68,8 @@ fun BreakScreen(
     onPickIdea: (String?) -> Unit,
     onSkip: () -> Unit,
     onEditIdeas: () -> Unit,
+    voiceOn: Boolean = false,
+    onToggleVoice: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var showPicker by rememberSaveable(state.afterFocus) { mutableStateOf(false) }
@@ -115,10 +120,14 @@ fun BreakScreen(
                 remaining = 1f - progress,
                 energy = refill * progress, // battery fills up during the break
                 color = MaterialTheme.colorScheme.secondary,
-                trackColor = MaterialTheme.colorScheme.surfaceContainerLowest
+                trackColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                bubble = MochiTalk.bubble, voiceOn = voiceOn, onToggleVoice = onToggleVoice
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    MochiFrame(sleepiness = 1f - progress * refill / 100f, size = 130.dp)
+                    MochiFrame(
+                        sleepiness = 1f - progress * refill / 100f, size = 130.dp,
+                        talking = MochiVoice.speaking, mouth = MochiVoice::mouthOpen
+                    )
                     Text(
                         when {
                             timer.isRunning -> "Resting… lift to pause"
@@ -222,6 +231,8 @@ fun BreakFinishedScreen(
     doneCount: Int,
     onDone: () -> Unit,
     onStartNext: () -> Unit,
+    voiceOn: Boolean = false,
+    onToggleVoice: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(modifier.fillMaxSize().padding(horizontal = 20.dp)) {
@@ -231,8 +242,11 @@ fun BreakFinishedScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Box {
-                MochiFrame(sleepiness = 0f, size = 200.dp)
+                MochiFrame(sleepiness = 0f, size = 200.dp, talking = MochiVoice.speaking, mouth = MochiVoice::mouthOpen)
                 BatteryIcon(100f, Modifier.align(Alignment.TopEnd))
+                MochiTalk.bubble?.let {
+                    SpeechBubble(it, voiceOn, onToggleVoice, Modifier.align(Alignment.TopStart).offset(x = (-50).dp, y = (-24).dp))
+                }
             }
             Text("Mochi is recharged! ⚡", style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
             Text(

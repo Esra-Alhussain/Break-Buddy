@@ -40,9 +40,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.breakbuddy.ai.MochiAi
-import com.example.breakbuddy.ai.MochiMoment
 import com.example.breakbuddy.ai.MochiVoice
+import com.example.breakbuddy.ai.MochiTalk
+import androidx.compose.foundation.layout.offset
 import kotlinx.coroutines.delay
 import com.example.breakbuddy.data.UserSettings
 import com.example.breakbuddy.session.DayPlan
@@ -97,7 +97,8 @@ fun HomeScreen(
         )
         is SessionState.Break -> BreakScreen(
             session, state, now, ideas, quest.quest, quest.locked, quest.loading, quest.doneToday,
-            quest.onNewQuest, quest.onPickIdea, onSkipBreak, onEditBreakIdeas, modifier
+            quest.onNewQuest, quest.onPickIdea, onSkipBreak, onEditBreakIdeas,
+            voiceOn = settings.mochiVoice, onToggleVoice = onToggleVoice, modifier = modifier
         )
         is SessionState.BreakFinished -> BreakFinishedScreen(
             quest = quest.quest,
@@ -105,10 +106,16 @@ fun HomeScreen(
             doneCount = quest.quest?.ideaId?.let { quest.doneToday[it] } ?: 0,
             onDone = quest.onDone,
             onStartNext = onStartFocus,
+            voiceOn = settings.mochiVoice,
+            onToggleVoice = onToggleVoice,
             modifier = modifier
         )
         // TEMPORARY placeholder until step 10.
         SessionState.DayComplete -> PlaceholderLayout(modifier, null, {}) {
+            Box {
+                MochiFrame(sleepiness = 0f, size = 180.dp, talking = MochiVoice.speaking, mouth = MochiVoice::mouthOpen)
+                MochiTalk.bubble?.let { SpeechBubble(it, settings.mochiVoice, onToggleVoice, Modifier.align(Alignment.TopStart).offset(x = (-60).dp, y = (-40).dp)) }
+            }
             Placeholder("Day complete 🎋", "The full screen comes in step 10.")
         }
     }
@@ -142,27 +149,8 @@ private fun RingHome(
     val ringLeft = focus?.let { remainingMs.toFloat() / it.timer.durationMs } ?: 1f
     val nextBreak = plan.breakAfter(block)
 
-    // "Mochi talks": one short line for this moment, written by the AI (built-in line if it fails).
-    val focusedSoFar = session.focusedMs(now)
-    val moment = when {
-        focus == null -> MochiMoment.Starting
-        focusedSoFar >= plan.goalMinutes * MINUTE_MS * 8 / 10 -> MochiMoment.NearGoal
-        block > 1 && focus.timer.elapsed(now) < 2 * MINUTE_MS -> MochiMoment.BackFromBreak
-        else -> MochiMoment.MidFocus
-    }
-    val context = LocalContext.current
-    var mochiLine by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(moment, block) {
-        val line = MochiAi.line(moment, settings.focusForAi, (focusedSoFar / MINUTE_MS).toInt(), plan.goalMinutes).text
-        if (settings.mochiVoice) {
-            // The bubble appears the moment the voice starts, so text and voice begin together.
-            MochiVoice.speak(context, line) { mochiLine = line }
-            delay(12_000)
-            mochiLine = line // safety: show it anyway if the voice never started
-        } else {
-            mochiLine = line
-        }
-    }
+    // "Mochi talks": the bubble shows Mochi's latest reaction (see MochiTalk).
+    val mochiLine = MochiTalk.bubble
     var askEnd by remember { mutableStateOf(false) }
 
     Column(modifier.fillMaxSize().padding(horizontal = 20.dp)) {

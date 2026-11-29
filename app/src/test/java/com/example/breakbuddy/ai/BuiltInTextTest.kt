@@ -37,17 +37,29 @@ class BuiltInTextTest {
     }
 
     @Test
-    fun builtIn_hasALineForEveryMoment() {
-        MochiMoment.entries.forEach { assertTrue(BuiltInText.line(it).isNotBlank()) }
+    fun builtIn_hasALineForEveryEvent() {
+        MochiEvent.entries.forEach { assertTrue(BuiltInText.line(it).isNotBlank()) }
     }
 
     @Test
     fun builtIn_neverRepeatsTheLastLine() {
         var last: String? = null
         repeat(50) {
-            val line = BuiltInText.line(MochiMoment.MidFocus, avoid = last)
+            val line = BuiltInText.line(MochiEvent.Start, avoid = listOfNotNull(last))
             assertTrue(line != last)
             last = line
         }
+    }
+
+    @Test
+    fun builtIn_pauseLineMentionsProgress() {
+        repeat(10) { assertTrue(BuiltInText.line(MochiEvent.Pause, progress = "halfway there").contains("halfway there", ignoreCase = true)) }
+    }
+
+    @Test
+    fun progressWords_fitTheProgress() {
+        assertEquals("halfway there", progressWords(120, 240))
+        assertEquals("almost at today's goal", progressWords(220, 240))
+        assertEquals("just getting started", progressWords(5, 240))
     }
 }

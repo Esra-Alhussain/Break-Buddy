@@ -44,7 +44,13 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import com.example.breakbuddy.ai.MochiAi
+import com.example.breakbuddy.ai.MochiEvent
+import com.example.breakbuddy.ai.MochiTalk
 import com.example.breakbuddy.ai.MochiVoice
+import com.example.breakbuddy.ai.TalkInfo
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.breakbuddy.session.BreakKind
 import com.example.breakbuddy.session.Session
 import com.example.breakbuddy.session.SessionState
@@ -89,21 +95,33 @@ fun BreakBuddyApp(settings: UserSettings, onSettingsChange: (UserSettings) -> Un
     val questDone by SessionController.questDone.collectAsState()
     val doneToday by SessionController.doneToday.collectAsState()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val latestSettings by rememberUpdatedState(settings)
 
     // Every quarter second: read the clock so the timer and Mochi move on screen.
+    // While the app is on screen, Mochi also watches for things to react to (Start, Pause, break…).
     LaunchedEffect(Unit) {
         while (true) {
             now = System.currentTimeMillis()
             SessionController.tick(now)
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                val s = SessionController.session.value
+                val set = latestSettings
+                MochiTalk.watch(
+                    context, s, now,
+                    TalkInfo(set.focusForAi, (s.focusedMs(now) / 60_000).toInt(), s.plan.goalMinutes),
+                    voiceOn = set.mochiVoice
+                )
+            }
             delay(250)
         }
     }
     // Settings changed before starting? Make a fresh plan with the new numbers.
     LaunchedEffect(settings) { SessionController.usePlan(settings) }
 
-    // Mochi stays quiet when the voice is turned off and during breaks.
-    val onBreak = session.state is SessionState.Break
-    LaunchedEffect(settings.mochiVoice, onBreak) { if (!settings.mochiVoice || onBreak) MochiVoice.stop() }
+    // Mochi stays quiet when the voice is turned off and while the break countdown runs (phone flipped).
+    val breakRunning = (session.state as? SessionState.Break)?.timer?.isRunning == true
+    LaunchedEffect(settings.mochiVoice, breakRunning) { if (!settings.mochiVoice || breakRunning) MochiVoice.stop() }
 
     // Android 13+: ask once if we may show notifications (timer + "Time for a break").
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -184,7 +202,22 @@ fun BreakBuddyApp(settings: UserSettings, onSettingsChange: (UserSettings) -> Un
                 modifier = screenModifier
             )
             Tab.Stats -> EmptyTab("Stats", screenModifier) // filled in step 9
-            Tab.Settings -> SettingsScreen(settings, onSettingsChange, screenModifier)
+            Tab.Settings -> SettingsScreen(
+                settings,
+                onChange = { new ->
+                    // Picked a different focus type? Mochi reacts to it.
+                    if (new.focusType != settings.focusType) {
+                        val s = SessionController.session.value
+                        MochiTalk.react(
+                            context, MochiEvent.FocusChosen,
+                            TalkInfo(new.focusForAi, (s.focusedMs(now) / 60_000).toInt(), s.plan.goalMinutes),
+                            voiceOn = new.mochiVoice
+                        )
+                    }
+                    onSettingsChange(new)
+                },
+                modifier = screenModifier
+            )
         }
     }
 }

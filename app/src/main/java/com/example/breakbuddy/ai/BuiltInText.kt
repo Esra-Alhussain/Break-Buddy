@@ -7,8 +7,8 @@ enum class AiSource { OnDevice, Cloud, BuiltIn }
 
 data class AiText(val text: String, val source: AiSource)
 
-/** The moments Mochi talks about on Home. */
-enum class MochiMoment { Starting, MidFocus, BackFromBreak, NearGoal }
+/** The moments Mochi reacts to with a line (speech bubble + voice). */
+enum class MochiEvent { AppOpen, FocusChosen, Start, Pause, Resume, LastFive, BreakStart, BreakEnd, DayComplete }
 
 /**
  * Built-in texts, used when the AI isn't available (offline, unsupported phone, error).
@@ -70,16 +70,24 @@ object BuiltInText {
         }
     }
 
-    private val lines: Map<MochiMoment, List<String>> = mapOf(
-        MochiMoment.Starting to listOf("Let's start gently. I'm right here.", "Ready when you are!", "One round at a time."),
-        MochiMoment.MidFocus to listOf("You're doing great. Keep going.", "Nice and steady.", "I'm cheering for you."),
-        MochiMoment.BackFromBreak to listOf("Welcome back! Fresh start.", "Recharged and ready!", "That break did us good."),
-        MochiMoment.NearGoal to listOf("Almost there!", "So close to today's goal!", "Just a little more, you've got this.")
+    // {p} = progress in words, e.g. "halfway there"
+    private val lines: Map<MochiEvent, List<String>> = mapOf(
+        MochiEvent.AppOpen to listOf("Hi again! I missed you.", "Hello! Ready for a cozy day?", "Yay, you're here!"),
+        MochiEvent.FocusChosen to listOf("Ooh, good choice!", "I love that. Let's do it together!", "Got it! I'll plan around that."),
+        MochiEvent.Start to listOf("Here we go! I'm right beside you.", "Let's start gently.", "One round at a time. Go!"),
+        MochiEvent.Pause to listOf("Pausing. We're {p}!", "Take your time. We're {p}.", "Little pause. {p}, nice!"),
+        MochiEvent.Resume to listOf("Welcome back! Let's keep going.", "And we're off again!", "Back to it, together."),
+        MochiEvent.LastFive to listOf("Just 5 more minutes!", "Almost break time. Finish strong!", "5 minutes left, you've got this."),
+        MochiEvent.BreakStart to listOf("Break time! Flip the phone and rest.", "You earned this. Time to recharge.", "Bamboo time! Step away for a bit."),
+        MochiEvent.BreakEnd to listOf("I'm all recharged! Thank you.", "That felt great. Ready when you are!", "Full energy again!"),
+        MochiEvent.DayComplete to listOf("We did it! Goal reached!", "All bamboo eaten. So proud of you!", "What a day! Rest well tonight.")
     )
 
-    /** A built-in line for the moment, never the same as [avoid] (the last line shown). */
-    fun line(moment: MochiMoment, avoid: String? = null): String =
-        lines.getValue(moment).filter { it != avoid }.random()
+    /** A built-in line for [event], not one of the [avoid] lines (recently said) if possible. */
+    fun line(event: MochiEvent, avoid: Collection<String> = emptyList(), progress: String = "on our way"): String {
+        val all = lines.getValue(event).map { it.replace("{p}", progress).replaceFirstChar { c -> c.uppercase() } }
+        return all.filter { it !in avoid }.ifEmpty { all }.random()
+    }
 }
 
 /**

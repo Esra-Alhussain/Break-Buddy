@@ -120,27 +120,34 @@ object MochiAi {
         return ask(prompt, maxChars = 160) ?: AiText(BuiltInText.quest(ideaId, ideaName), AiSource.BuiltIn)
     }
 
-    /** One short line for Mochi's speech bubble on Home. */
-    suspend fun line(moment: MochiMoment, focus: String, minutesFocused: Int, goalMinutes: Int): AiText {
-        val momentText = when (moment) {
-            MochiMoment.Starting -> "the user is about to start focusing"
-            MochiMoment.MidFocus -> "the user is in the middle of a focus round"
-            MochiMoment.BackFromBreak -> "the user just came back from a break"
-            MochiMoment.NearGoal -> "the user is close to today's goal"
+    /** One short line for Mochi's speech bubble, reacting to [event]. Never one of the last 6 lines. */
+    suspend fun line(event: MochiEvent, info: TalkInfo): AiText {
+        val progress = progressWords(info.minutesFocused, info.goalMinutes)
+        val eventText = when (event) {
+            MochiEvent.AppOpen -> "the user just opened the app"
+            MochiEvent.FocusChosen -> "the user just chose what to focus on today: ${info.focus}. React to that choice"
+            MochiEvent.Start -> "the user just started a focus round"
+            MochiEvent.Pause -> "the user paused the focus timer. Mention their progress: \"$progress\""
+            MochiEvent.Resume -> "the user is continuing after a pause"
+            MochiEvent.LastFive -> "only 5 minutes are left in this focus round"
+            MochiEvent.BreakStart -> "the focus round is done and a break starts now; invite them to flip the phone and rest"
+            MochiEvent.BreakEnd -> "the break just ended and Mochi feels recharged"
+            MochiEvent.DayComplete -> "the user reached today's focus goal; celebrate warmly"
         }
         val avoid = if (recentLines.isEmpty()) "" else
             "Do not repeat or closely copy any of these earlier lines: ${recentLines.joinToString(" | ")}"
         val prompt = """
             You are Mochi, a warm red panda buddy in a focus app.
-            Write ONE short sentence (at most 10 words) to the user. Moment: $momentText.
-            It is ${timeOfDay()}. They are focusing on: $focus. Progress: $minutesFocused of $goalMinutes minutes today.
+            Write ONE short sentence (at most 10 words) to the user. What just happened: $eventText.
+            It is ${timeOfDay()}. They are focusing on: ${info.focus}. Progress today: ${info.minutesFocused} of ${info.goalMinutes} minutes ($progress).
             Style this time: ${lineStyles.random()}.
             $avoid
             Rules: friendly and encouraging, no medical or health claims, no hashtags, at most one emoji (never 🐼, Mochi is a red panda).
             Reply with only the sentence.
         """.trimIndent()
         val result = ask(prompt, maxChars = 70, useModel = lineModel)
-            ?: AiText(BuiltInText.line(moment, avoid = recentLines.lastOrNull()), AiSource.BuiltIn)
+            ?.takeIf { it.text !in recentLines }
+            ?: AiText(BuiltInText.line(event, avoid = recentLines, progress = progress), AiSource.BuiltIn)
         remember(result.text)
         return result
     }
