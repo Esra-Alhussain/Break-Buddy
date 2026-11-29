@@ -41,6 +41,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.breakbuddy.ai.MochiVoice
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.runtime.CompositionLocalProvider
 import com.example.breakbuddy.ai.MochiTalk
 import androidx.compose.foundation.layout.offset
 import kotlinx.coroutines.delay
@@ -73,6 +77,7 @@ data class BreakQuestUi(
  * Home tab. Shows whatever state the [session] is in at time [now].
  * Buttons only report taps; BreakBuddyApp changes the session.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
     session: Session,
@@ -90,6 +95,8 @@ fun HomeScreen(
     modifier: Modifier = Modifier
 ) {
     val ideas = breakIdeasFrom(settings)
+    // The screens never scroll by themselves (Android can "focus" a card and jump to it).
+    CompositionLocalProvider(LocalBringIntoViewSpec provides NoAutoScroll) {
     when (val state = session.state) {
         SessionState.Ready, is SessionState.Focus -> RingHome(
             session, now, settings, quest.doneToday, onStartFocus, onPause, onResume, onResetTimer, onEndFocus,
@@ -119,6 +126,13 @@ fun HomeScreen(
             Placeholder("Day complete 🎋", "The full screen comes in step 10.")
         }
     }
+    }
+}
+
+/** Turns off automatic "scroll to show the focused item"; only your finger scrolls. */
+@OptIn(ExperimentalFoundationApi::class)
+private val NoAutoScroll = object : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = 0f
 }
 
 /**

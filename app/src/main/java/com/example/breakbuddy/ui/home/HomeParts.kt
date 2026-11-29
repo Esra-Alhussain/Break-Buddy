@@ -483,7 +483,13 @@ fun BambooTrack(
         }.toFloat()
         val marker = 28.dp * scale.coerceAtLeast(0.8f)
         // Glides smoothly to its new spot, and hops every few seconds while the timer runs.
-        val markerX by animateDpAsState((width * markerPos - marker / 2).coerceIn(0.dp, width - marker), tween(600), label = "markerX")
+        // Never stand on the leaf just eaten (it would hide its ✓): stay just to the right of it.
+        val leafRight = plan.breaks.find { it.afterFocus == upcomingBlock - 1 }?.let { brk ->
+            val badge = (if (brk.kind == BreakKind.Long) 32.dp else 24.dp) * scale
+            width * starts[brk.afterFocus] + badge / 2 + 2.dp
+        } ?: 0.dp
+        val markerTarget = (width * markerPos - marker / 2).coerceAtLeast(if (showMarker) leafRight else 0.dp)
+        val markerX by animateDpAsState(markerTarget.coerceIn(0.dp, width - marker), tween(600), label = "markerX")
         val hop = remember { Animatable(0f) }
         LaunchedEffect(hopping) {
             if (!hopping) { hop.animateTo(0f); return@LaunchedEffect }
