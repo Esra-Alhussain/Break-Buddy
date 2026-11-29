@@ -86,7 +86,7 @@ object MochiVoice {
         this.onStart = onStart
         val appContext = context.applicationContext
         job = scope.launch {
-            val wav = naturalVoice(spoken)
+            val wav = savedRecording(appContext, spoken) ?: naturalVoice(spoken)?.also { save(appContext, spoken, it) }
             if (wav != null) play(appContext, wav) else phoneVoice(appContext, spoken)
         }
     }
@@ -129,8 +129,31 @@ object MochiVoice {
         return (0.45 + 0.55 * sin(t * 15.0) * (0.55 + 0.45 * sin(t * 2.7))).toFloat().coerceIn(0f, 1f)
     }
 
+    // ---------- saved recordings: each line is recorded by Gemini only once ----------
+
+    private fun recordingFile(context: Context, text: String): File {
+        val hash = java.security.MessageDigest.getInstance("SHA-1")
+            .digest("$GEMINI_VOICE|$text".toByteArray()).joinToString("") { "%02x".format(it) }
+        return File(File(context.filesDir, "voice").apply { mkdirs() }, "$hash.wav")
+    }
+
+    private suspend fun savedRecording(context: Context, text: String): ByteArray? = withContext(Dispatchers.IO) {
+        recordingFile(context, text).takeIf { it.exists() }?.readBytes()
+    }?.also { Log.i(TAG, "Using saved natural recording") }
+
+    private suspend fun save(context: Context, text: String, wav: ByteArray) = withContext(Dispatchers.IO) {
+        runCatching { recordingFile(context, text).writeBytes(wav) }
+    }
+
+    /** After a "quota exceeded" answer, don't ask Gemini again for a while (saves waiting). */
+    private var cloudPausedUntil = 0L
+    private const val QUOTA_PAUSE_MS = 30 * 60_000L
+
     /** Asks Gemini for a recording of the line. Returns WAV bytes, or null if it fails or is too slow. */
-    private suspend fun naturalVoice(text: String): ByteArray? = try {
+    private suspend fun naturalVoice(text: String): ByteArray? = if (SystemClock.elapsedRealtime() < cloudPausedUntil) {
+        Log.i(TAG, "Natural voice paused (daily limit reached), using phone voice")
+        null
+    } else try {
         withTimeout(CLOUD_TIMEOUT_MS) {
             val response = speechModel.generateContent(text)
             val audio = response.candidates.firstOrNull()?.content?.parts
@@ -139,6 +162,10 @@ object MochiVoice {
         }
     } catch (e: CancellationException) {
         if (e is TimeoutCancellationException) { Log.w(TAG, "Natural voice too slow, using phone voice"); null } else throw e
+    } catch (e: com.google.firebase.ai.type.QuotaExceededException) {
+        cloudPausedUntil = SystemClock.elapsedRealtime() + QUOTA_PAUSE_MS
+        Log.w(TAG, "Natural voice: Gemini speech limit reached (free plan = 10 per day). Phone voice for 30 min.")
+        null
     } catch (e: Exception) {
         Log.w(TAG, "Natural voice failed, using phone voice", e)
         null
