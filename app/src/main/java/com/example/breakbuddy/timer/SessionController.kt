@@ -93,6 +93,16 @@ object SessionController {
         if (_session.value.state is SessionState.Break && !isQuestLocked) _quest.value = quest
     }
 
+    /**
+     * "Pick my own": works during the whole break (also after the phone was flipped) until an idea
+     * is picked. The pick then stays until the next break. Returns true if it was picked.
+     */
+    fun pickIdea(quest: Quest): Boolean {
+        if (_session.value.state !is SessionState.Break || _quest.value?.picked == true) return false
+        _quest.value = quest.copy(picked = true)
+        return true
+    }
+
     /** "Done ✓" after the break: counts the idea once for today. */
     fun markQuestDone() {
         if (_questDone.value) return

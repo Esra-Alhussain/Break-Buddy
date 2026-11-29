@@ -1,6 +1,15 @@
 package com.example.breakbuddy.ui.home
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -72,7 +81,7 @@ fun BreakScreen(
     onToggleVoice: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    var showPicker by rememberSaveable(state.afterFocus) { mutableStateOf(false) }
+    val pickScope = rememberCoroutineScope()
     val timer = state.timer
     val started = timer.isRunning || timer.accumulatedMs > 0
     val progress = timer.elapsed(now).toFloat() / timer.durationMs
@@ -103,22 +112,8 @@ fun BreakScreen(
                 locked = questLocked,
                 loading = questLoading,
                 onNewQuest = onNewQuest,
-                onPickMyOwn = { showPicker = !showPicker },
-                pickerOpen = showPicker
+                onPickMyOwn = { pickScope.launch { scroll.animateScrollTo(scroll.maxValue) } } // jump to the cards
             )
-            if (showPicker) {
-                BreakIdeaCards(
-                    ideas = ideas,
-                    title = "Pick my own",
-                    helper = if (questLocked) "🔒 Locked in. Enjoy your break!" else "Tap one to make it your quest",
-                    pickable = !questLocked,
-                    pickedId = quest?.takeIf { it.picked }?.ideaId,
-                    onPick = onPickIdea,
-                    onEdit = onEditIdeas,
-                    doneToday = doneToday,
-                    lockedMessage = "Locked in until your next break"
-                )
-            }
 
             // Bubble between the quest card and the ring (never on top of Mochi).
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -148,6 +143,19 @@ fun BreakScreen(
                 }
             }
             }
+
+            // Your break ideas, open during the whole break: tap one to make it your quest.
+            val picked = quest?.takeIf { it.picked }?.ideaId
+            BreakIdeaCards(
+                ideas = ideas,
+                title = "Pick my own",
+                helper = if (picked != null) "✓ Your pick is set. Enjoy your break!" else "Tap one to make it your quest",
+                pickable = true,
+                pickedId = picked,
+                onPick = onPickIdea,
+                onEdit = onEditIdeas,
+                doneToday = doneToday
+            )
         }
         Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
             SmallTextButton("Skip", onSkip)
@@ -162,8 +170,7 @@ private fun QuestCard(
     locked: Boolean,
     loading: Boolean,
     onNewQuest: () -> Unit,
-    onPickMyOwn: () -> Unit,
-    pickerOpen: Boolean
+    onPickMyOwn: () -> Unit
 ) {
     val shape = RoundedCornerShape(24.dp)
     Column(
@@ -184,19 +191,34 @@ private fun QuestCard(
             // Where the quest came from: "AI: on device" / "AI: cloud" / "Built-in idea"
             if (!loading && quest?.source != null) SourceChip(quest.source)
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                if (loading || quest == null) "Mochi is thinking…" else quest.text,
-                style = MaterialTheme.typography.titleMedium,
-                color = if (loading || quest == null) MaterialTheme.colorScheme.onSurfaceVariant
-                else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f)
-            )
-            Box(Modifier.size(40.dp).clip(CircleShape).background(MintSoft), contentAlignment = Alignment.Center) {
-                Icon(icon, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(22.dp))
+        // A new quest (or your pick) slides in smoothly.
+        AnimatedContent(
+            targetState = (if (loading || quest == null) null else quest.text) to icon,
+            transitionSpec = {
+                (fadeIn(tween(350)) + slideInVertically(tween(350)) { it / 3 }) togetherWith fadeOut(tween(200)) using
+                    SizeTransform(clip = false)
+            },
+            label = "quest"
+        ) { (text, shownIcon) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text ?: "Mochi is thinking…",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (text == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                Box(Modifier.size(40.dp).clip(CircleShape).background(MintSoft), contentAlignment = Alignment.Center) {
+                    Icon(shownIcon, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(22.dp))
+                }
             }
         }
-        if (locked) {
+        if (quest?.picked == true) {
+            Text(
+                "✓ Your pick. Enjoy!",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.secondary
+            )
+        } else if (locked) {
             Text(
                 "🔒 Locked in. Enjoy!",
                 style = MaterialTheme.typography.labelLarge,
@@ -206,7 +228,7 @@ private fun QuestCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SmallTextButton("🔄 New quest") { if (!loading) onNewQuest() }
                 Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                SmallTextButton(if (pickerOpen) "Hide my ideas" else "Pick my own", onPickMyOwn)
+                SmallTextButton("Pick my own", onPickMyOwn)
             }
         }
     }

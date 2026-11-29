@@ -194,8 +194,15 @@ fun BreakBuddyApp(settings: UserSettings, onSettingsChange: (UserSettings) -> Un
                     onNewQuest = { requestQuest() },
                     onPickIdea = { id ->
                         val idea = breakIdeasFrom(settings).find { it.id == id }
-                        // Pick tapped again → clear it; the Break screen then asks the AI for a new suggestion.
-                        SessionController.setQuest(idea?.let { Quest(it.example, it.id, picked = true) })
+                        // The pick becomes the quest (until the next break) and Mochi says something about it.
+                        if (idea != null && SessionController.pickIdea(Quest(idea.example, idea.id, picked = true))) {
+                            val s = SessionController.session.value
+                            MochiTalk.react(
+                                context, MochiEvent.IdeaPicked,
+                                TalkInfo(settings.focusForAi, (s.focusedMs(now) / 60_000).toInt(), s.plan.goalMinutes, pick = idea.name),
+                                voiceOn = settings.mochiVoice
+                            )
+                        }
                     },
                     onDone = { SessionController.markQuestDone() }
                 ),

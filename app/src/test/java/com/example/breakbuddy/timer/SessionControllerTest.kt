@@ -101,6 +101,19 @@ class SessionControllerTest {
     }
 
     @Test
+    fun pickIdea_worksAfterFlip_andStaysUntilNextBreak() {
+        goToBreak()
+        SessionController.onFaceDown(26 * min)
+        SessionController.onPickedUp(27 * min) // flipped once: New quest is locked…
+        assertTrue(SessionController.isQuestLocked)
+        assertTrue(SessionController.pickIdea(Quest("Breathe", "Calm"))) // …but picking still works
+        assertEquals("Calm", SessionController.quest.value?.ideaId)
+        assertTrue(SessionController.quest.value?.picked == true)
+        assertFalse(SessionController.pickIdea(Quest("Stretch", "Move"))) // the pick stays
+        assertEquals("Calm", SessionController.quest.value?.ideaId)
+    }
+
+    @Test
     fun quest_canChangeBeforeFlip_locksAfterFlip() {
         goToBreak()
         assertFalse(SessionController.isQuestLocked)

@@ -42,6 +42,14 @@ import com.example.breakbuddy.data.Recharge
 import com.example.breakbuddy.data.UserSettings
 import com.example.breakbuddy.ui.theme.MintSoft
 import kotlinx.coroutines.delay
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.graphicsLayer
 
 /** One break idea. [id] is the chip name or "custom:<typed text>". [example] is kept for quests later. */
 data class BreakIdea(val id: String, val name: String, val icon: ImageVector, val example: String)
@@ -68,9 +76,9 @@ fun breakIdeasFrom(settings: UserSettings): List<BreakIdea> =
  * "Your next break 🍃" section: title + Edit link, a helper line, and a swipeable row of compact cards.
  * Reused in two places:
  * - Home (Ready / Focus): [pickable] = false → cards are soft with a small 🔒; tapping one shows [lockedMessage].
- * - Break screen (step 7): [pickable] = true → tap a card to pick it (✓, it becomes the quest);
- *   the others lock until you tap your pick again or the next break starts.
- * [pickedId] the picked idea (or null). [onPick] gets the tapped id (or null when the pick is tapped again).
+ * - Break screen: [pickable] = true → tap a card: it bounces up, settles with a ✓ and a mint border,
+ *   then becomes the quest. The other cards fade and lock until the next break.
+ * [pickedId] the picked idea (or null). [onPick] gets the tapped id.
  */
 @Composable
 fun BreakIdeaCards(
@@ -86,6 +94,15 @@ fun BreakIdeaCards(
     lockedMessage: String = "Available when your break starts"
 ) {
     var hint by remember { mutableStateOf<String?>(null) }
+    // The card being picked right now: it plays its bounce first, then it becomes the quest.
+    var picking by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(picking) {
+        val id = picking ?: return@LaunchedEffect
+        delay(550)
+        onPick(id)
+        picking = null
+    }
+    val chosen = picking ?: pickedId
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -106,16 +123,21 @@ fun BreakIdeaCards(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Extra padding so a bouncing card isn't cut off.
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+            modifier = Modifier.offset(x = (-8).dp)
+        ) {
             items(ideas, key = { it.id }) { idea ->
-                val isPicked = idea.id == pickedId
-                // Locked = can't be picked: not break time yet, or another idea is already picked.
-                val locked = !pickable || (pickedId != null && !isPicked)
-                IdeaCard(idea, isPicked, locked, doneToday[idea.id] ?: 0) {
+                val isPicked = idea.id == chosen
+                // Locked = can't be picked: not break time yet, or an idea is already picked.
+                val locked = !pickable || (chosen != null && !isPicked)
+                IdeaCard(idea, isPicked, locked, doneToday[idea.id] ?: 0, celebrate = idea.id == picking) {
                     when {
                         !pickable -> hint = lockedMessage
-                        locked -> hint = "Tap your pick again to change it"
-                        else -> onPick(if (isPicked) null else idea.id)
+                        chosen != null -> if (!isPicked) hint = "Locked until your next break"
+                        else -> picking = idea.id
                     }
                 }
             }
@@ -138,13 +160,31 @@ fun BreakIdeaCards(
     }
 }
 
-/** Compact card: icon + name. Picked = mint with ✓. Locked = soft (faded) with a small 🔒. */
+/**
+ * Compact card: icon + name. Picked = mint with ✓ and border. Locked = soft (faded) with a small 🔒.
+ * [celebrate] = just tapped: the card scales up (~1.15×) and settles back with a soft bounce.
+ */
 @Composable
-private fun IdeaCard(idea: BreakIdea, isPicked: Boolean, locked: Boolean, doneCount: Int, onClick: () -> Unit) {
+private fun IdeaCard(
+    idea: BreakIdea,
+    isPicked: Boolean,
+    locked: Boolean,
+    doneCount: Int,
+    celebrate: Boolean = false,
+    onClick: () -> Unit
+) {
     val shape = RoundedCornerShape(18.dp)
+    val scale = remember { Animatable(1f) }
+    LaunchedEffect(celebrate) {
+        if (!celebrate) return@LaunchedEffect
+        scale.animateTo(1.15f, tween(160, easing = FastOutSlowInEasing))
+        scale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 380f))
+    }
+    val fade by animateFloatAsState(if (locked) 0.45f else 1f, tween(450), label = "fade")
     Box(
         Modifier
             .padding(vertical = 4.dp) // room for the shadow
+            .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
             .width(96.dp)
             .shadow(if (locked) 0.dp else 2.dp, shape)
             .clip(shape)
@@ -156,7 +196,7 @@ private fun IdeaCard(idea: BreakIdea, isPicked: Boolean, locked: Boolean, doneCo
             .clickable(onClick = onClick)
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp).alpha(if (locked) 0.5f else 1f),
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp).alpha(fade),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {

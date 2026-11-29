@@ -131,6 +131,7 @@ object MochiAi {
             MochiEvent.Resume -> "the user is continuing after a pause"
             MochiEvent.LastFive -> "only 5 minutes are left in this focus round"
             MochiEvent.BreakStart -> "the focus round is done and a break starts now; invite them to flip the phone and rest"
+            MochiEvent.IdeaPicked -> "the user just picked this for their break: ${info.pick}. Cheer that choice"
             MochiEvent.BreakEnd -> "the break just ended and Mochi feels recharged"
             MochiEvent.DayComplete -> "the user reached today's focus goal; celebrate warmly"
         }

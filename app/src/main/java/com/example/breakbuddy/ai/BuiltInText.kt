@@ -8,7 +8,7 @@ enum class AiSource { OnDevice, Cloud, BuiltIn }
 data class AiText(val text: String, val source: AiSource)
 
 /** The moments Mochi reacts to with a line (speech bubble + voice). */
-enum class MochiEvent { AppOpen, FocusChosen, Start, Pause, Resume, LastFive, BreakStart, BreakEnd, DayComplete }
+enum class MochiEvent { AppOpen, FocusChosen, Start, Pause, Resume, LastFive, BreakStart, IdeaPicked, BreakEnd, DayComplete }
 
 /**
  * Built-in texts, used when the AI isn't available (offline, unsupported phone, error).
@@ -79,6 +79,7 @@ object BuiltInText {
         MochiEvent.Resume to listOf("Welcome back! Let's keep going.", "And we're off again!", "Back to it, together."),
         MochiEvent.LastFive to listOf("Just 5 more minutes!", "Almost break time. Finish strong!", "5 minutes left, you've got this."),
         MochiEvent.BreakStart to listOf("Break time! Flip the phone and rest.", "You earned this. Time to recharge.", "Bamboo time! Step away for a bit."),
+        MochiEvent.IdeaPicked to listOf("Great pick! Enjoy it.", "Ooh, I love that one!", "Perfect choice. Have fun!"),
         MochiEvent.BreakEnd to listOf("I'm all recharged! Thank you.", "That felt great. Ready when you are!", "Full energy again!"),
         MochiEvent.DayComplete to listOf("We did it! Goal reached!", "All bamboo eaten. So proud of you!", "What a day! Rest well tonight.")
     )

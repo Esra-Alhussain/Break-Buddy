@@ -15,7 +15,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** What Mochi knows when it writes a line. */
-data class TalkInfo(val focus: String, val minutesFocused: Int, val goalMinutes: Int)
+data class TalkInfo(val focus: String, val minutesFocused: Int, val goalMinutes: Int, val pick: String? = null)
 
 /** Every phrase [progressWords] can give. */
 val PROGRESS_PHRASES = listOf(
