@@ -9,3 +9,4 @@ d7abfcb3c7cef46867a48e5f39c73a40f079e59c.wav	Take your time. We're halfway there
 77bd06d9fc072520452c1cc7bf7ab6d508268967.wav	We did it! Goal reached!
 22ebe2ea334ef112e5acc66f89546742d077ece6.wav	Hi, I'm Mochi! Let's focus together.
 1f6d1b3334f8fc29d6a7496431ae25396bad7768.wav	Welcome back! Ready to focus?
+cbce8881df414f79708d0dafa259f4aa683aa829.wav	I'm all recharged! Thank you.

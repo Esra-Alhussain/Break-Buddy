@@ -36,7 +36,7 @@ Built-in lines play a natural recording from `app/src/main/assets/voice/` when o
 | Idea picked | Great pick! Enjoy it. | – |
 | Idea picked | Ooh, I love that one! | – |
 | Idea picked | Perfect choice. Have fun! | – |
-| Break end | ⭐ I'm all recharged! Thank you. | needs re-recording |
+| Break end | ⭐ I'm all recharged! Thank you. | ✓ |
 | Break end | That felt great. Ready when you are! | – |
 | Break end | ⭐ Full energy again! | ✓ |
 | Day complete | ⭐ We did it! Goal reached! | ✓ |
