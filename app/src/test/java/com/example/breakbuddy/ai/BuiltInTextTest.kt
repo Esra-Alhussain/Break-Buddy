@@ -58,6 +58,17 @@ class BuiltInTextTest {
     }
 
     @Test
+    fun recordedLine_onlyFittingRecordedLines_andNotRecentOnes() {
+        val recorded = setOf("Take your time. We're halfway there.", "Yay, you're here!")
+        assertEquals("Take your time. We're halfway there.",
+            BuiltInText.recordedLine(MochiEvent.Pause, progress = "halfway there", hasRecording = { it in recorded }))
+        // Different progress → the recorded pause line doesn't fit
+        assertEquals(null, BuiltInText.recordedLine(MochiEvent.Pause, progress = "just getting started", hasRecording = { it in recorded }))
+        // Said recently → not again
+        assertEquals(null, BuiltInText.recordedLine(MochiEvent.AppOpen, avoid = listOf("Yay, you're here!"), hasRecording = { it in recorded }))
+    }
+
+    @Test
     fun builtIn_prefersLinesWithARecording() {
         val recorded = "Full energy again!"
         repeat(10) { assertEquals(recorded, BuiltInText.line(MochiEvent.BreakEnd, hasRecording = { it == recorded })) }

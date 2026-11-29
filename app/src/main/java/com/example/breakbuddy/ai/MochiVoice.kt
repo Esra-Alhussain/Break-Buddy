@@ -226,7 +226,7 @@ object MochiVoice {
         player?.start()
         speaking = true
         started() // bubble appears now, together with the first word
-        Log.i(TAG, "Speaking with natural voice (Gemini $GEMINI_VOICE)")
+        Log.i(TAG, "Speaking with a natural recording")
     }
 
     /** Loudness of 16-bit mono WAV audio, one value (0..1) per 40 ms, scaled so normal speech ≈ 1. */

@@ -123,6 +123,11 @@ object MochiAi {
     /** One short line for Mochi's speech bubble, reacting to [event]. Never one of the last 6 lines. */
     suspend fun line(event: MochiEvent, info: TalkInfo): AiText {
         val progress = progressWords(info.minutesFocused, info.goalMinutes)
+        // A fitting line with a natural recording? Use it, so Mochi's real voice is heard.
+        BuiltInText.recordedLine(event, recentLines, progress, MochiVoice::hasRecording)?.let {
+            remember(it)
+            return AiText(it, AiSource.BuiltIn)
+        }
         val eventText = when (event) {
             MochiEvent.AppOpen -> "the user just opened the app"
             MochiEvent.FocusChosen -> "the user just chose what to focus on today: ${info.focus}. React to that choice"

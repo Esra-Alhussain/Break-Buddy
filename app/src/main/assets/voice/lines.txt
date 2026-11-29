@@ -1,1 +1,11 @@
-# name<TAB>line — natural-voice recordings shipped with the app (filled by tools/pull_voice.sh)
+# name<TAB>line — natural-voice recordings shipped with the app
+366c5d38b7b82df9dab3e8befc58fa45e5222016.wav	Yay, you're here!
+d65b5684b615647df0be5c5c95db6c86b18dfee9.wav	Here we go! I'm right beside you.
+ed8d8f94d0fb4df87a386254c790fa0e217c6666.wav	One round at a time. Go!
+d7abfcb3c7cef46867a48e5f39c73a40f079e59c.wav	Take your time. We're halfway there.
+13adf45ec181b4c0dfd09b5fa135ae9556a3de30.wav	Break time! Pick what you'd like to do.
+50e609181c2f9bd35507c1291436e5f70f1f2f58.wav	You earned this! What will you do on your break?
+18a6e9605306bf79778c67a655c2fc8f2d42bc24.wav	Full energy again!
+77bd06d9fc072520452c1cc7bf7ab6d508268967.wav	We did it! Goal reached!
+22ebe2ea334ef112e5acc66f89546742d077ece6.wav	Hi, I'm Mochi! Let's focus together.
+1f6d1b3334f8fc29d6a7496431ae25396bad7768.wav	Welcome back! Ready to focus?

@@ -72,17 +72,34 @@ object BuiltInText {
 
     // {p} = progress in words, e.g. "halfway there"
     private val lines: Map<MochiEvent, List<String>> = mapOf(
-        MochiEvent.AppOpen to listOf("Hi again! I missed you.", "Hello! Ready for a cozy day?", "Yay, you're here!"),
+        MochiEvent.AppOpen to listOf("Welcome back! Ready to focus?", "Yay, you're here!", "Hello! Ready for a cozy day?"),
         MochiEvent.FocusChosen to listOf("Ooh, good choice!", "I love that. Let's do it together!", "Got it! I'll plan around that."),
         MochiEvent.Start to listOf("Here we go! I'm right beside you.", "Let's start gently.", "One round at a time. Go!"),
         MochiEvent.Pause to listOf("Pausing. We're {p}!", "Take your time. We're {p}.", "Little pause. {p}, nice!"),
         MochiEvent.Resume to listOf("Welcome back! Let's keep going.", "And we're off again!", "Back to it, together."),
         MochiEvent.LastFive to listOf("Just 5 more minutes!", "Almost break time. Finish strong!", "5 minutes left, you've got this."),
-        MochiEvent.BreakStart to listOf("Break time! Pick what you'd like to do 🍃", "You earned this! What will you do on your break?", "Bamboo time! Choose something nice below."),
+        MochiEvent.BreakStart to listOf("Break time! Pick what you'd like to do. 🍃", "You earned this! What will you do on your break?", "Bamboo time! Choose something nice below."),
         MochiEvent.IdeaPicked to listOf("Great pick! Enjoy it.", "Ooh, I love that one!", "Perfect choice. Have fun!"),
         MochiEvent.BreakEnd to listOf("I'm all recharged! Thank you.", "That felt great. Ready when you are!", "Full energy again!"),
         MochiEvent.DayComplete to listOf("We did it! Goal reached!", "All bamboo eaten. So proud of you!", "What a day! Rest well tonight.")
     )
+
+    /** Mochi's very first words, right after the welcome screens. */
+    const val FIRST_OPEN_LINE = "Hi, I'm Mochi! Let's focus together."
+
+    /**
+     * A built-in line for [event] that has a natural recording (and wasn't said recently), or null.
+     * Recorded lines are used before asking the AI, so the natural voice is heard at the big moments.
+     */
+    fun recordedLine(
+        event: MochiEvent,
+        avoid: Collection<String> = emptyList(),
+        progress: String = "on our way",
+        hasRecording: (String) -> Boolean
+    ): String? = lines.getValue(event)
+        .map { it.replace("{p}", progress).replaceFirstChar { c -> c.uppercase() } }
+        .filter { it !in avoid && hasRecording(it) }
+        .randomOrNull()
 
     /**
      * A built-in line for [event], not one of the [avoid] lines (recently said) if possible.
@@ -104,16 +121,17 @@ object BuiltInText {
         list.flatMap { l ->
             if ("{p}" in l) PROGRESS_PHRASES.map { p -> l.replace("{p}", p).replaceFirstChar { it.uppercase() } } else listOf(l)
         }
-    }.distinct()
+    }.distinct() + FIRST_OPEN_LINE
 
     /** The 10 lines recorded first with the natural voice (welcome, start, pause, break start/end, day complete). */
     val FIRST_RECORDINGS = listOf(
-        "Hi again! I missed you.",
+        FIRST_OPEN_LINE,
+        "Welcome back! Ready to focus?",
         "Yay, you're here!",
         "Here we go! I'm right beside you.",
         "One round at a time. Go!",
         "Take your time. We're halfway there.",
-        "Break time! Pick what you'd like to do 🍃",
+        "Break time! Pick what you'd like to do. 🍃",
         "You earned this! What will you do on your break?",
         "I'm all recharged! Thank you.",
         "Full energy again!",

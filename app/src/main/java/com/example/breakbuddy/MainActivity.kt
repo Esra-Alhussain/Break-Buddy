@@ -12,6 +12,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import com.example.breakbuddy.ai.MochiTalk
 import com.example.breakbuddy.data.SettingsRepository
 import com.example.breakbuddy.data.UserSettings
 import com.example.breakbuddy.ui.BreakBuddyApp
@@ -35,7 +36,10 @@ class MainActivity : ComponentActivity() {
                 when {
                     current == null ->
                         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-                    !current.onboardingDone -> OnboardingScreen(onFinish = save)
+                    !current.onboardingDone -> OnboardingScreen(onFinish = {
+                        MochiTalk.markFirstOpen() // Mochi introduces itself on Home
+                        save(it)
+                    })
                     else -> BreakBuddyApp(settings = current, onSettingsChange = save)
                 }
             }

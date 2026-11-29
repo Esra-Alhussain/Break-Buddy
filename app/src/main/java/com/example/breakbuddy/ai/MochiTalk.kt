@@ -62,6 +62,10 @@ object MochiTalk {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var job: Job? = null
 
+    /** True right after the welcome screens: Mochi's first words are its introduction. */
+    private var firstOpen = false
+    fun markFirstOpen() { firstOpen = true }
+
     /** Say a line about [event]. A newer reaction replaces one that is still being prepared. */
     fun react(context: Context, event: MochiEvent, info: TalkInfo, voiceOn: Boolean) {
         job?.cancel()
@@ -70,7 +74,10 @@ object MochiTalk {
         reactions++
         val app = context.applicationContext
         job = scope.launch {
-            val line = MochiAi.line(event, info).text
+            val line = if (event == MochiEvent.AppOpen && firstOpen) {
+                firstOpen = false
+                BuiltInText.FIRST_OPEN_LINE // "Hi, I'm Mochi! Let's focus together."
+            } else MochiAi.line(event, info).text
             if (voiceOn) {
                 MochiVoice.speak(app, line) { show(line, event) } // bubble appears with the first word
                 delay(12_000)
