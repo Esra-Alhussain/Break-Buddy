@@ -77,7 +77,7 @@ fun DayCompleteScreen(
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
-            BambooTrack(plan, List(plan.focusBlocks.size) { 1f }, upcomingBlock = plan.focusBlocks.size + 1, showMarker = false)
+            BambooTrack(plan, List(plan.focusBlocks.size) { 1f }, upcomingBlock = plan.focusBlocks.size + 1, showMarker = false, skipped = session.skippedBreaks)
             Box(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(MintSoft).padding(16.dp),
                 contentAlignment = Alignment.Center

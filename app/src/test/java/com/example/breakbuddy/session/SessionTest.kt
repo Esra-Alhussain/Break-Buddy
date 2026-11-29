@@ -112,6 +112,13 @@ class SessionTest {
     }
 
     @Test
+    fun skipBreak_isRemembered_forThePaleLeaf() {
+        val s = start.startFocus(0).update(25 * min).skipBreak(25 * min)
+        assertEquals(setOf(1), s.skippedBreaks)
+        assertEquals(0, s.breaksTaken)
+    }
+
+    @Test
     fun endFocus_savesProgress_andReadyRestartsTheSameBlock() {
         var s = start.startFocus(0).update(25 * min).skipBreak(25 * min) // block 2, energy 0
         s = s.endFocus(35 * min) // 10 min into block 2

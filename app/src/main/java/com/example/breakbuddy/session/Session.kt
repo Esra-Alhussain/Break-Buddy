@@ -53,6 +53,7 @@ data class Session(
     val focusedMsDone: Long = 0, // time from finished focus blocks
     val breaksTaken: Int = 0, // breaks that ran to the end (not skipped)
     val nextBlock: Int = 1, // block that "Start focus" begins from Ready (changes after "End session")
+    val skippedBreaks: Set<Int> = emptySet(), // breaks (by the focus block before them) that were skipped
 ) {
     val goalMs: Long get() = plan.goalMinutes * MINUTE_MS
 
@@ -108,7 +109,7 @@ data class Session(
     /** "Skip": no refill, energy stays where it is, and the next focus block starts right away. */
     fun skipBreak(now: Long): Session {
         val s = state as? SessionState.Break ?: return this
-        return beginFocus(block = s.afterFocus + 1, now = now)
+        return copy(skippedBreaks = skippedBreaks + s.afterFocus).beginFocus(block = s.afterFocus + 1, now = now)
     }
 
     /**

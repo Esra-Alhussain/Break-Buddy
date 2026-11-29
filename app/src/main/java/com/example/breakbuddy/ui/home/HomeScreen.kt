@@ -215,7 +215,7 @@ private fun RingHome(
             }
             }
 
-            BambooTrack(plan, session.blockFill(now), upcomingBlock = block, showMarker = focus != null, hopping = running)
+            BambooTrack(plan, session.blockFill(now), upcomingBlock = block, showMarker = focus != null, hopping = running, skipped = session.skippedBreaks)
 
             // What's next, updated live as the minutes go by
             val minsLeft = ((remainingMs + MINUTE_MS - 1) / MINUTE_MS).toInt()

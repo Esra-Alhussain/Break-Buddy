@@ -390,7 +390,8 @@ fun BambooTrack(
     upcomingBlock: Int,
     showMarker: Boolean,
     modifier: Modifier = Modifier,
-    hopping: Boolean = false // the timer runs → Mochi's marker hops along
+    hopping: Boolean = false, // the timer runs → Mochi's marker hops along
+    skipped: Set<Int> = emptySet() // breaks that were skipped: pale leaf, no ✓
 ) {
     val goal = plan.goalMinutes.toFloat()
     val blocks = plan.focusBlocks
@@ -425,7 +426,8 @@ fun BambooTrack(
 
         plan.breaks.forEach { brk ->
             val pos = starts[brk.afterFocus]
-            val eaten = brk.afterFocus < upcomingBlock
+            val wasSkipped = brk.afterFocus < upcomingBlock && brk.afterFocus in skipped
+            val eaten = brk.afterFocus < upcomingBlock && !wasSkipped
             val isNext = brk == nextBreak
             val badge = (if (brk.kind == BreakKind.Long) 32.dp else 24.dp) * scale
 
@@ -459,7 +461,14 @@ fun BambooTrack(
                     .scale(if (isNext) pulse else pop.value)
                     .shadow(1.dp, CircleShape)
                     .clip(CircleShape)
-                    .background(if (showCheck) MaterialTheme.colorScheme.surfaceContainerLow else MintSoft)
+                    .background(
+                        when {
+                            wasSkipped -> MaterialTheme.colorScheme.surfaceContainerHigh
+                            showCheck -> MaterialTheme.colorScheme.surfaceContainerLow
+                            else -> MintSoft
+                        }
+                    )
+                    .then(if (wasSkipped) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape) else Modifier)
                     .clickable { tapped = brk.afterFocus },
                 contentAlignment = Alignment.Center
             ) {
@@ -467,12 +476,12 @@ fun BambooTrack(
                     Icon(
                         if (done) Icons.Filled.Check else Icons.Filled.Eco,
                         contentDescription = brk.label(),
-                        tint = if (done) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondary,
+                        tint = if (wasSkipped) MaterialTheme.colorScheme.outline.copy(alpha = 0.5f) else MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.size(badge * 0.58f)
                     )
                 }
                 if (tapped == brk.afterFocus) {
-                    LeafLabel(brk.label(), above = badge) { tapped = null }
+                    LeafLabel(if (wasSkipped) "${brk.label()} · skipped" else brk.label(), above = badge) { tapped = null }
                 }
             }
         }
