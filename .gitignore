@@ -16,3 +16,7 @@ local.properties
 
 # Firebase config (contains the project API key). Each developer downloads their own from the Firebase console.
 app/google-services.json
+
+# Release signing (password + key path). The key itself lives outside the project. Never commit.
+keystore.properties
+*.jks
