@@ -114,10 +114,10 @@ object MochiAi {
             Suggest ONE activity for a ${breakMinutes}-minute ${if (longBreak) "long " else ""}break.
             Build it around this idea: $idea.
             The user is focusing on: $focus. They focused $minutesFocusedToday minutes today. It is ${timeOfDay()}.
-            Rules: at most 2 short sentences. Kind and simple. Away from screens. No medical or health claims. No emojis.
+            Rules: ONE or two very short sentences, at most 16 words in total. Kind and simple. Away from screens. No medical or health claims. No emojis.
             Reply with only the activity.
         """.trimIndent()
-        return ask(prompt, maxChars = 160) ?: AiText(BuiltInText.quest(ideaId, ideaName), AiSource.BuiltIn)
+        return ask(prompt, maxChars = 110) ?: AiText(BuiltInText.quest(ideaId, ideaName), AiSource.BuiltIn)
     }
 
     /** One short line for Mochi's speech bubble, reacting to [event]. Never one of the last 6 lines. */

@@ -149,12 +149,15 @@ private fun RingHome(
     val ringLeft = focus?.let { remainingMs.toFloat() / it.timer.durationMs } ?: 1f
     val nextBreak = plan.breakAfter(block)
 
+    // Start / Pause / Resume / next round: always show the top (header, bubble, ring).
+    val scroll = rememberScrollState()
+    LaunchedEffect(focus == null, running, block) { scroll.animateScrollTo(0) }
     var askEnd by remember { mutableStateOf(false) }
 
     Column(modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Column(
             // bottom padding = breathing room above the big button
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 24.dp, bottom = 24.dp),
+            modifier = Modifier.weight(1f).verticalScroll(scroll).padding(top = 24.dp, bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {

@@ -303,10 +303,11 @@ fun FocusRing(
     modifier: Modifier = Modifier,
     color: Color = AccentOrange, // mint for breaks
     trackColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    ringSize: Dp = RING_SIZE, // a bit smaller on the Break screen so everything fits
     content: @Composable () -> Unit
 ) {
-    Box(modifier = modifier.size(RING_SIZE), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(RING_SIZE)) {
+    Box(modifier = modifier.size(ringSize), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(ringSize)) {
             val stroke = 14.dp.toPx()
             val inset = stroke / 2
             val arcSize = Size(size.width - stroke, size.height - stroke)

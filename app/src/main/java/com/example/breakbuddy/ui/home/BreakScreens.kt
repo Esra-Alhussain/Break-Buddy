@@ -82,11 +82,15 @@ fun BreakScreen(
     // No quest yet for this break → pick one from the user's ideas.
     LaunchedEffect(state.afterFocus, quest == null) { if (quest == null) onNewQuest() }
 
+    // A new break always opens at the top.
+    val scroll = rememberScrollState()
+    LaunchedEffect(state.afterFocus) { scroll.scrollTo(0) }
+
     Column(modifier.fillMaxSize().background(MintSoft).padding(horizontal = 20.dp)) {
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 24.dp, bottom = 16.dp),
+            Modifier.weight(1f).verticalScroll(scroll).padding(top = 16.dp, bottom = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Break time!", style = MaterialTheme.typography.headlineLarge)
@@ -123,11 +127,12 @@ fun BreakScreen(
                 remaining = 1f - progress,
                 energy = refill * progress, // battery fills up during the break
                 color = MaterialTheme.colorScheme.secondary,
-                trackColor = MaterialTheme.colorScheme.surfaceContainerLowest
+                trackColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                ringSize = 228.dp
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     MochiFrame(
-                        sleepiness = 1f - progress * refill / 100f, size = 130.dp,
+                        sleepiness = 1f - progress * refill / 100f, size = 108.dp,
                         talking = MochiVoice.speaking, mouth = MochiVoice::mouthOpen
                     )
                     Text(
