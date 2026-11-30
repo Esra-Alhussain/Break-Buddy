@@ -390,21 +390,37 @@ const STEPS = [
     tip: "Drag to reorder: while your finger moves, the card just slides (translationY). When you let go, we find the break card closest to where it landed and move the mission there."
   },
   {
-    num: "CW5", short: "Break mission", title: "Care Wheel 5 · Break mission (MUST)", status: "next",
-    what: "The break shows the planned mission card with Done ✓ and Swap. Flip-to-rest stays.",
+    num: "CW5", short: "Break mission", title: "Care Wheel 5 · Break mission (MUST)", status: "done", testNote: "done 15:26 · waiting for your phone test",
+    what: "The break shows the planned mission card with Done ✓ and Swap (until you flip the phone). Flip-to-rest stays.",
     why: "One clear thing to do in each break.",
     layers: ["Screens", "Brain"],
-    preview: phone(`<div class="t">Break time!</div><div class="card">My pets · Feed the cat</div><div class="btn">Done ✓</div><div class="s">Swap · Flip your phone to rest · 05:00</div>`, { bg: "#D8F5EA" })
+    before: phone(`<div class="t">Break time!</div><div class="card"><span class="ai">AI: cloud</span><br>Take 5 slow, deep breaths<br><u>🔄 New quest</u> · <u>Pick my own</u></div><div class="ring mint">😴</div><div class="s">Flip your phone to start · 05:00</div>`, { bg: "#D8F5EA" }),
+    after: phone(`<div class="t">Break time!</div><div class="card"><span class="chip" style="background:#EFEAFF">🐾 My pets</span><br><b style="font-size:13px">Feed</b><br><span class="btn" style="background:#B8A4F5;color:#1D1B17">✓ Done</span> <span class="chip">⇄ Swap</span></div><div class="ring mint">😴</div><div class="s">Flip your phone to rest · 05:00</div>`, { bg: "#D8F5EA" }),
+    files: [
+      ["ui/home/BreakScreens.kt", "The quest card and idea cards are replaced by the mission card. \"Mochi is recharged!\" shows the mission's Done ✓ if you haven't tapped it yet."],
+      ["ui/home/CareBreakParts.kt", "The mission card: area chip, mission name and icon, Done ✓ and Swap.", "new"],
+      ["session/Session.kt + SessionTest.kt", "finishBreak: a mission done early ends the break with the normal refill. 1 new test."],
+      ["ui/BreakBuddyApp.kt", "Swap picks the next of your missions that fits this break."]
+    ],
+    tip: "Swap only works until you flip the phone: once you rest, the plan is locked, just like the old quest."
   },
   {
-    num: "CW6", short: "Mission done", title: "Care Wheel 6 · Mission done (MUST)", status: "later",
+    num: "CW6", short: "Mission done", title: "Care Wheel 6 · Mission done (MUST)", status: "done", testNote: "done 15:26 · waiting for your phone test",
     what: "The petal fills with an animation, confetti, and Mochi says an area line (bubble + voice): \"Your body thanks you 🌿\", \"You took care of someone you love 💛\", \"Your home feels lighter ✨\", \"Your pet is happy 🐾\".",
     why: "A small celebration makes caring feel good.",
-    layers: ["Screens", "AI helper"],
-    preview: phone(`<div class="big">🎉🌸</div><div class="t">My pets · +1</div><div class="card">Your pet is happy 🐾</div><div class="btn">Back to focus</div>`)
+    layers: ["Screens", "AI helper", "Storage"],
+    before: phone(`<div class="t">Mochi is recharged! ⚡</div><div class="card" style="background:#D8F5EA;text-align:center">Take 5 slow, deep breaths<br>Done ✓</div><div class="s">🎉 🍃 ⭐ Nice!</div>`),
+    after: phone(`<div class="card" style="width:70%">Your pet is happy 🐾 🔊</div><div class="big">🌸</div><div class="chip" style="background:#EFEAFF">🐾 My pets · +1</div><div class="t">Your pet is happy 🐾</div><div class="btn">Back to focus</div><div class="s">Keep resting</div><div class="s">🎊 confetti</div>`),
+    files: [
+      ["ui/home/CareBreakParts.kt", "The celebration: the wheel first as it was, then the petal grows; falling confetti in petal colors; area chip + Mochi's line; Back to focus / Keep resting."],
+      ["data/Care.kt", "The 4 area lines, and a log name like \"care:Pets:Feed\" so Stats can count per area later."],
+      ["ai/MochiTalk.kt", "say(): Mochi says an exact line in the bubble and out loud."],
+      ["timer/SessionController.kt · ui/home/HomeScreen.kt", "Done ✓ marks the break done in the plan (saved), logs it, and shows the celebration on top."]
+    ],
+    tip: "To animate the petal, the wheel is first drawn without this mission, then 0.35 s later with it. The wheel animates any change by itself, so the petal grows."
   },
   {
-    num: "CW7", short: "New onboarding", title: "Care Wheel 7 · 3-screen onboarding (NICE)", status: "later",
+    num: "CW7", short: "New onboarding", title: "Care Wheel 7 · 3-screen onboarding (NICE)", status: "next",
     what: "(1) Mochi in a 25:00 ring with a draining battery. (2) Bamboo path 5 / 5 / 15 min with the battery refilling. (3) Care Wheel petals filling. Uses your real settings.",
     why: "New users understand the idea in three quick screens.",
     layers: ["Screens"],
