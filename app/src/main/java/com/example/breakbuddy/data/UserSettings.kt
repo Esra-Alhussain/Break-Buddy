@@ -35,6 +35,8 @@ data class UserSettings(
     val customRecharge: List<String> = emptyList(), // "Add your own" items, in the order added
     val customRechargeOn: Set<String> = emptySet(), // which of those are selected
     val mochiVoice: Boolean = true, // Mochi reads its lines aloud
+    val care: CareSetup = CareSetup(), // Care Wheel: areas + chosen missions + own missions
+    val careSetupDone: Boolean = false, // "Fill your Care Wheel" finished once
     val onboardingDone: Boolean = false
 ) {
     companion object {

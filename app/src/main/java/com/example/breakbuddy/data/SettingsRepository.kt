@@ -32,6 +32,10 @@ class SettingsRepository(context: Context) {
         val CUSTOM_RECHARGE = stringPreferencesKey("custom_recharge") // items joined by a newline (keeps order)
         val CUSTOM_RECHARGE_ON = stringSetPreferencesKey("custom_recharge_on")
         val MOCHI_VOICE = booleanPreferencesKey("mochi_voice")
+        val CARE_AREAS = stringSetPreferencesKey("care_areas")
+        val CARE_PICKED = stringSetPreferencesKey("care_picked")
+        val CARE_CUSTOM = stringPreferencesKey("care_custom") // one mission per line, fields split by |
+        val CARE_DONE = booleanPreferencesKey("care_setup_done")
     }
 
     val settings: Flow<UserSettings> = store.data.map { p ->
@@ -51,6 +55,13 @@ class SettingsRepository(context: Context) {
             customRecharge = p[Keys.CUSTOM_RECHARGE]?.split("\n")?.filter { it.isNotEmpty() } ?: d.customRecharge,
             customRechargeOn = p[Keys.CUSTOM_RECHARGE_ON] ?: d.customRechargeOn,
             mochiVoice = p[Keys.MOCHI_VOICE] ?: d.mochiVoice,
+            care = CareSetup(
+                areas = p[Keys.CARE_AREAS]?.mapNotNull { n -> CareArea.entries.find { it.name == n } }?.toSet()
+                    ?: d.care.areas,
+                picked = p[Keys.CARE_PICKED] ?: d.care.picked,
+                custom = CareSetup.decodeCustom(p[Keys.CARE_CUSTOM])
+            ),
+            careSetupDone = p[Keys.CARE_DONE] ?: d.careSetupDone,
             onboardingDone = p[Keys.ONBOARDING_DONE] ?: d.onboardingDone
         )
     }
@@ -69,6 +80,10 @@ class SettingsRepository(context: Context) {
             p[Keys.CUSTOM_RECHARGE] = s.customRecharge.joinToString("\n")
             p[Keys.CUSTOM_RECHARGE_ON] = s.customRechargeOn
             p[Keys.MOCHI_VOICE] = s.mochiVoice
+            p[Keys.CARE_AREAS] = s.care.areas.map { it.name }.toSet()
+            p[Keys.CARE_PICKED] = s.care.picked
+            p[Keys.CARE_CUSTOM] = CareSetup.encodeCustom(s.care.custom)
+            p[Keys.CARE_DONE] = s.careSetupDone
             p[Keys.ONBOARDING_DONE] = s.onboardingDone
         }
     }
