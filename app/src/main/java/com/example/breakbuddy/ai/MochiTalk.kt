@@ -86,6 +86,22 @@ object MochiTalk {
         }
     }
 
+    /** Say an exact [line] (e.g. a care affirmation): bubble + voice, like a reaction. */
+    fun say(context: Context, line: String, voiceOn: Boolean, event: MochiEvent = MochiEvent.IdeaPicked) {
+        job?.cancel()
+        this.event = event
+        reactedAt = System.currentTimeMillis()
+        reactions++
+        val app = context.applicationContext
+        job = scope.launch {
+            if (voiceOn) {
+                MochiVoice.speak(app, line) { show(line, event) }
+                delay(12_000)
+            }
+            show(line, event)
+        }
+    }
+
     /** Drops a line that is still being written for [event] (e.g. the card was un-marked again). */
     fun cancelPreparing(event: MochiEvent) {
         if (this.event == event && job?.isActive == true) job?.cancel()

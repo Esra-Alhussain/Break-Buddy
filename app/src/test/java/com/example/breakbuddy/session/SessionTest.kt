@@ -142,4 +142,13 @@ class SessionTest {
         val focusing = start.startFocus(0)
         assertSame(focusing, focusing.startFocus(5 * min))
     }
+
+    @Test
+    fun missionDoneEarly_finishesBreak_withRefill() {
+        val onBreak = start.startFocus(0).update(25 * min)
+        val finished = onBreak.finishBreak(26 * min)
+        assertEquals(SessionState.BreakFinished(nextBlock = 2), finished.state)
+        assertEquals(100f, finished.energy, 0.01f)
+        assertEquals(1, finished.breaksTaken)
+    }
 }

@@ -143,3 +143,15 @@ object CareSorter {
             .firstOrNull { area -> words.getValue(area).any { it in t } } ?: CareArea.Me
     }
 }
+
+/** What Mochi says when a mission in this area is done (bubble + voice). */
+val CareArea.affirmation: String
+    get() = when (this) {
+        CareArea.Me -> "Your body thanks you 🌿"
+        CareArea.People -> "You took care of someone you love 💛"
+        CareArea.Home -> "Your home feels lighter ✨"
+        CareArea.Pets -> "Your pet is happy 🐾"
+    }
+
+/** Break log id for a done mission: "care:Pets:Feed" (area + name, so Stats can count per area). */
+fun Mission.logId(): String = "care:${area.name}:$name"

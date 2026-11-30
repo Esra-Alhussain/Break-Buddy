@@ -73,6 +73,8 @@ import com.example.breakbuddy.R
 import com.example.breakbuddy.data.UserSettings
 import com.example.breakbuddy.data.CarePlanStore
 import com.example.breakbuddy.data.CareSuggestions
+import com.example.breakbuddy.data.affirmation
+import com.example.breakbuddy.data.logId
 import com.example.breakbuddy.ui.home.CareUi
 import com.example.breakbuddy.session.CarePlan
 import com.example.breakbuddy.ui.settings.SettingsScreen
@@ -106,6 +108,8 @@ fun BreakBuddyApp(settings: UserSettings, onSettingsChange: (UserSettings) -> Un
     val lastPicks by SessionController.lastPicks.collectAsState()
     val carePlan by SessionController.carePlan.collectAsState()
     val planning by SessionController.planning.collectAsState()
+    val celebrate by SessionController.celebrate.collectAsState()
+    val allMissions = CareSuggestions.all + settings.care.custom
     // Saved break log (Stats + "done today ×N" on the cards, kept after closing the app).
     val breakLog by remember { BreakLogRepository(context).log }.collectAsState(initial = BreakLog())
     val doneToday = breakLog.day(LocalDate.now()).activities
@@ -230,8 +234,36 @@ fun BreakBuddyApp(settings: UserSettings, onSettingsChange: (UserSettings) -> Un
                 onSeeWeek = { currentTab = Tab.Stats },
                 care = CareUi(
                     plan = carePlan,
-                    missions = CareSuggestions.all + settings.care.custom,
+                    missions = allMissions,
                     planning = planning,
+                    celebrating = celebrate,
+                    onDone = {
+                        val st = SessionController.session.value.state
+                        val b = (st as? SessionState.Break)?.afterFocus ?: (st as? SessionState.BreakFinished)?.nextBlock?.minus(1)
+                        val m = b?.let { carePlan?.missionAt(it, allMissions) }
+                        if (b != null && m != null) {
+                            SessionController.markMissionDone(b, m.logId())
+                            MochiTalk.say(context, m.area.affirmation, settings.mochiVoice)
+                        }
+                    },
+                    onSwap = {
+                        val s = SessionController.session.value
+                        val b = (s.state as? SessionState.Break)?.afterFocus
+                        val seg = b?.let { s.plan.breakAfter(it) }
+                        val pool = settings.care.missions
+                        if (b != null && seg != null && pool.size > 1) {
+                            val fits = pool.filter { it.minutes <= seg.minutes }.ifEmpty { pool }
+                            val i = fits.indexOfFirst { it.id == carePlan?.slots?.get(b) }
+                            val next = fits[(i + 1) % fits.size]
+                            SessionController.updateCarePlan { it.swap(b, next.id) }
+                        }
+                    },
+                    onBackToFocus = {
+                        SessionController.endCelebration()
+                        if (SessionController.session.value.state is SessionState.Break) act { finishBreak(it) }
+                        act { startFocus(it) }
+                    },
+                    onKeepResting = if (session.state is SessionState.Break) ({ SessionController.endCelebration() }) else null,
                     onMove = { from, to ->
                         SessionController.updateCarePlan { p ->
                             val order = session.plan.breaks.map { it.afterFocus }

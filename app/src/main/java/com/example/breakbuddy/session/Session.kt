@@ -113,6 +113,19 @@ data class Session(
     }
 
     /**
+     * Mission done before the break timer ended: the break counts as taken (energy refills like a
+     * normal break) and we go to "Break finished". "Back to focus" then starts the next block.
+     */
+    fun finishBreak(now: Long): Session {
+        val s = state as? SessionState.Break ?: return this
+        return copy(
+            state = SessionState.BreakFinished(nextBlock = s.afterFocus + 1),
+            energy = Energy.afterBreak(s.afterFocus, plan.longEvery),
+            breaksTaken = breaksTaken + 1
+        )
+    }
+
+    /**
      * Call this regularly (e.g. every second). It moves on when a timer has finished:
      * focus done → break (or day complete), break done → break finished.
      */

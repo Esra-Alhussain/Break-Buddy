@@ -62,44 +62,29 @@ import com.example.breakbuddy.timer.Quest
 import com.example.breakbuddy.ui.components.BreakIdea
 import com.example.breakbuddy.ui.components.BreakIdeaCards
 import com.example.breakbuddy.ui.theme.MintSoft
+import com.example.breakbuddy.data.Mission
 
 /**
- * Break screen (mint): quest card, mint ring countdown around a sleeping Mochi, "Flip your phone to start".
- * Mochi slowly wakes up and the battery fills as the break goes on.
+ * Break screen (mint): the planned care mission with "Done ✓" and "Swap", and the mint ring
+ * countdown around a sleeping Mochi: "Flip your phone to rest". Mochi wakes up as the break goes on.
  */
 @Composable
 fun BreakScreen(
     session: Session,
     state: SessionState.Break,
     now: Long,
-    ideas: List<BreakIdea>,
-    quest: Quest?,
-    questLocked: Boolean,
-    questLoading: Boolean,
-    doneToday: Map<String, Int>,
-    onNewQuest: () -> Unit,
-    picks: Set<String>,
-    onTogglePick: (String) -> Unit,
+    care: CareUi,
     onSkip: () -> Unit,
-    onEditIdeas: () -> Unit,
     voiceOn: Boolean = false,
     onToggleVoice: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val pickScope = rememberCoroutineScope()
-    // Mochi announces the break first ("Break time! Pick what you'd like to do"), then the cards open.
-    var waited by remember(state.afterFocus) { mutableStateOf(false) }
-    LaunchedEffect(state.afterFocus) { delay(6_000); waited = true } // safety if Mochi stays quiet
-    val announced = waited || picks.isNotEmpty() ||
-        MochiTalk.bubbleEvent == MochiEvent.BreakStart || MochiTalk.bubbleEvent == MochiEvent.IdeaPicked
     val timer = state.timer
     val started = timer.isRunning || timer.accumulatedMs > 0
     val progress = timer.elapsed(now).toFloat() / timer.durationMs
     val refill = Energy.afterBreak(state.afterFocus, session.plan.longEvery)
     val breakLabel = session.plan.breakAfter(state.afterFocus)?.label() ?: "Break"
-
-    // No quest yet for this break → pick one from the user's ideas.
-    LaunchedEffect(state.afterFocus, quest == null) { if (quest == null) onNewQuest() }
+    val mission = care.missionAt(state.afterFocus)
 
     // A new break always opens at the top.
     val scroll = rememberScrollState()
@@ -116,16 +101,14 @@ fun BreakScreen(
                 Text(breakLabel, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
-            QuestCard(
-                quest = quest,
-                icon = ideas.find { it.id == quest?.ideaId }?.icon ?: Icons.Filled.Eco,
-                locked = questLocked,
-                loading = questLoading,
-                onNewQuest = onNewQuest,
-                onPickMyOwn = { pickScope.launch { scroll.animateScrollTo(scroll.maxValue) } } // jump to the cards
+            MissionBreakCard(
+                mission = mission,
+                done = care.plan?.done?.contains(state.afterFocus) == true,
+                onDone = care.onDone,
+                onSwap = if (started) null else care.onSwap // swap until the phone is flipped
             )
 
-            // Bubble between the quest card and the ring (never on top of Mochi).
+            // Bubble between the mission card and the ring (never on top of Mochi).
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
             MochiBubbleSlot(voiceOn, onToggleVoice)
             FocusRing(
@@ -144,7 +127,7 @@ fun BreakScreen(
                         when {
                             timer.isRunning -> "Resting… lift to pause"
                             started -> "Paused · flip to continue"
-                            else -> "Flip your phone to start"
+                            else -> "Flip your phone to rest"
                         },
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -153,23 +136,6 @@ fun BreakScreen(
                 }
             }
             }
-
-            // What you do on this break: tap to mark done (several allowed), tap again to un-mark.
-            BreakIdeaCards(
-                ideas = ideas + JustRest,
-                title = "What will you do? 🍃",
-                helper = when {
-                    !announced -> "Mochi is getting your break ready…"
-                    picks.isEmpty() -> "Tap what you do. Pick as many as you like."
-                    else -> "✓ ${picks.size} done. Every bit counts!"
-                },
-                pickable = announced,
-                pickedIds = picks,
-                onToggle = onTogglePick,
-                onEdit = onEditIdeas,
-                doneToday = doneToday,
-                lockedMessage = "One moment, Mochi is announcing your break"
-            )
         }
         Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
             SmallTextButton("Skip", onSkip)
@@ -270,10 +236,8 @@ fun SourceChip(source: AiSource) {
 /** "Mochi is recharged! ⚡" with the quest's "Done ✓" and a small celebration. No auto-start. */
 @Composable
 fun BreakFinishedScreen(
-    quest: Quest?,
-    didOnBreak: List<BreakIdea> = emptyList(),
-    questDone: Boolean,
-    doneCount: Int,
+    mission: Mission?,
+    missionDone: Boolean,
     onDone: () -> Unit,
     onStartNext: () -> Unit,
     voiceOn: Boolean = false,
@@ -297,8 +261,7 @@ fun BreakFinishedScreen(
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            if (didOnBreak.isNotEmpty()) DidOnBreakCard(didOnBreak)
-            else if (quest != null) DoneCard(quest, questDone, doneCount, onDone)
+            if (mission != null) MissionBreakCard(mission, missionDone, onDone, onSwap = null)
         }
         Box(Modifier.padding(vertical = 16.dp)) { BigButton("Start next focus", onStartNext) }
     }

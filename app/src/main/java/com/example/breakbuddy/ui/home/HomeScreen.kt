@@ -103,6 +103,7 @@ fun HomeScreen(
     val ideas = breakIdeasFrom(settings)
     // The screens never scroll by themselves (Android can "focus" a card and jump to it).
     CompositionLocalProvider(LocalBringIntoViewSpec provides NoAutoScroll) {
+    Box(Modifier.fillMaxSize()) {
     when (val state = session.state) {
         SessionState.Ready -> TodayScreen(
             session, now, care, settings.mochiVoice, onToggleVoice, onStartFocus, modifier
@@ -112,16 +113,13 @@ fun HomeScreen(
             onToggleVoice, modifier
         )
         is SessionState.Break -> BreakScreen(
-            session, state, now, ideas, quest.quest, quest.locked, quest.loading, quest.doneToday,
-            quest.onNewQuest, quest.picks, quest.onTogglePick, onSkipBreak, onEditBreakIdeas,
+            session, state, now, care, onSkipBreak,
             voiceOn = settings.mochiVoice, onToggleVoice = onToggleVoice, modifier = modifier
         )
         is SessionState.BreakFinished -> BreakFinishedScreen(
-            quest = quest.quest,
-            didOnBreak = quest.lastPicks.map { ideaFor(it) },
-            questDone = quest.done,
-            doneCount = quest.quest?.ideaId?.let { quest.doneToday[it] } ?: 0,
-            onDone = quest.onDone,
+            mission = care.missionAt(state.nextBlock - 1),
+            missionDone = care.plan?.done?.contains(state.nextBlock - 1) == true,
+            onDone = care.onDone,
             onStartNext = onStartFocus,
             voiceOn = settings.mochiVoice,
             onToggleVoice = onToggleVoice,
@@ -136,6 +134,23 @@ fun HomeScreen(
             onSeeWeek = onSeeWeek,
             modifier = modifier
         )
+    }
+    // Mission done: petal fills, confetti, Mochi's line, "Back to focus".
+    val b = care.celebrating
+    val doneMission = b?.let { care.missionAt(it) }
+    if (b != null && doneMission != null) {
+        MissionDoneOverlay(
+            mission = doneMission,
+            fillBefore = care.wheelFill(without = b),
+            fillAfter = care.wheelFill(),
+            activeAreas = care.activeAreas,
+            voiceOn = settings.mochiVoice,
+            onToggleVoice = onToggleVoice,
+            buttonText = "Back to focus",
+            onBack = care.onBackToFocus,
+            onKeepResting = care.onKeepResting
+        )
+    }
     }
     }
 }

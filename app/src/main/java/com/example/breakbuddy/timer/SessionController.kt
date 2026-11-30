@@ -137,6 +137,22 @@ object SessionController {
         setCarePlan(change(p))
     }
 
+
+    private val _celebrate = MutableStateFlow<Int?>(null)
+    /** The break whose mission was just done (shows the "mission done" celebration), or null. */
+    val celebrate: StateFlow<Int?> = _celebrate
+
+    /** "Done ✓" on a break's mission: the petal fills, the celebration shows, and it's saved to the log. */
+    fun markMissionDone(afterFocus: Int, logId: String) {
+        val p = _carePlan.value ?: return
+        if (afterFocus in p.done) return
+        setCarePlan(p.markDone(afterFocus))
+        _celebrate.value = afterFocus
+        onLog?.invoke(false, setOf(logId))
+    }
+
+    fun endCelebration() { _celebrate.value = null }
+
     // ---------- break quest ----------
 
     /** Sets the quest ("New quest" or "Pick my own"). Ignored once the phone was flipped. */

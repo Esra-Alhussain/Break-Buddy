@@ -77,14 +77,18 @@ data class CareUi(
     val planning: Boolean = false,
     val onMove: (from: Int, to: Int) -> Unit = { _, _ -> },
     val onSwap: () -> Unit = {},
-    val onDone: () -> Unit = {}
+    val onDone: () -> Unit = {},
+    val celebrating: Int? = null, // break whose mission was just done (celebration on screen)
+    val onBackToFocus: () -> Unit = {},
+    val onKeepResting: (() -> Unit)? = null
 ) {
     fun missionAt(afterFocus: Int): Mission? = plan?.missionAt(afterFocus, missions)
 
     /** Petal fill: done missions ÷ planned missions in that area. */
-    fun wheelFill(): Map<CareArea, Float> = CareArea.entries.associateWith { a ->
-        val planned = plan?.plannedCount(a, missions) ?: 0
-        if (planned == 0) 0f else (plan?.doneCount(a, missions) ?: 0).toFloat() / planned
+    fun wheelFill(without: Int? = null): Map<CareArea, Float> = CareArea.entries.associateWith { a ->
+        val p = plan?.let { if (without != null) it.copy(done = it.done - without) else it }
+        val planned = p?.plannedCount(a, missions) ?: 0
+        if (planned == 0) 0f else (p?.doneCount(a, missions) ?: 0).toFloat() / planned
     }
 
     val activeAreas: Set<CareArea>
