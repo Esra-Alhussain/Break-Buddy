@@ -72,6 +72,8 @@ import kotlinx.coroutines.launch
 import com.example.breakbuddy.R
 import com.example.breakbuddy.data.UserSettings
 import com.example.breakbuddy.data.CarePlanStore
+import com.example.breakbuddy.data.CareSuggestions
+import com.example.breakbuddy.ui.home.CareUi
 import com.example.breakbuddy.session.CarePlan
 import com.example.breakbuddy.ui.settings.SettingsScreen
 import com.example.breakbuddy.ui.theme.BreakBuddyTheme
@@ -102,6 +104,8 @@ fun BreakBuddyApp(settings: UserSettings, onSettingsChange: (UserSettings) -> Un
     val questDone by SessionController.questDone.collectAsState()
     val picks by SessionController.picks.collectAsState()
     val lastPicks by SessionController.lastPicks.collectAsState()
+    val carePlan by SessionController.carePlan.collectAsState()
+    val planning by SessionController.planning.collectAsState()
     // Saved break log (Stats + "done today ×N" on the cards, kept after closing the app).
     val breakLog by remember { BreakLogRepository(context).log }.collectAsState(initial = BreakLog())
     val doneToday = breakLog.day(LocalDate.now()).activities
@@ -224,6 +228,18 @@ fun BreakBuddyApp(settings: UserSettings, onSettingsChange: (UserSettings) -> Un
                 onToggleVoice = { onSettingsChange(settings.copy(mochiVoice = !settings.mochiVoice)) },
                 breaksToday = breakLog.day(LocalDate.now()).breaks,
                 onSeeWeek = { currentTab = Tab.Stats },
+                care = CareUi(
+                    plan = carePlan,
+                    missions = CareSuggestions.all + settings.care.custom,
+                    planning = planning,
+                    onMove = { from, to ->
+                        SessionController.updateCarePlan { p ->
+                            val order = session.plan.breaks.map { it.afterFocus }
+                                .filter { it >= session.nextBlock && it !in p.done }
+                            p.move(from, to, order)
+                        }
+                    }
+                ),
                 quest = BreakQuestUi(
                     quest = quest,
                     locked = SessionController.isQuestLocked,

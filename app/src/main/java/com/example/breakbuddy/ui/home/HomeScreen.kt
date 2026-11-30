@@ -97,15 +97,19 @@ fun HomeScreen(
     onToggleVoice: () -> Unit = {},
     breaksToday: Int = 0, // from the saved break log (Day complete summary)
     onSeeWeek: () -> Unit = {},
+    care: CareUi = CareUi(),
     modifier: Modifier = Modifier
 ) {
     val ideas = breakIdeasFrom(settings)
     // The screens never scroll by themselves (Android can "focus" a card and jump to it).
     CompositionLocalProvider(LocalBringIntoViewSpec provides NoAutoScroll) {
     when (val state = session.state) {
-        SessionState.Ready, is SessionState.Focus -> RingHome(
-            session, now, settings, quest.doneToday, onStartFocus, onPause, onResume, onResetTimer, onEndFocus,
-            onEditBreakIdeas, onToggleVoice, modifier
+        SessionState.Ready -> TodayScreen(
+            session, now, care, settings.mochiVoice, onToggleVoice, onStartFocus, modifier
+        )
+        is SessionState.Focus -> RingHome(
+            session, now, settings, care, onStartFocus, onPause, onResume, onResetTimer, onEndFocus,
+            onToggleVoice, modifier
         )
         is SessionState.Break -> BreakScreen(
             session, state, now, ideas, quest.quest, quest.locked, quest.loading, quest.doneToday,
@@ -151,13 +155,12 @@ private fun RingHome(
     session: Session,
     now: Long,
     settings: UserSettings,
-    doneToday: Map<String, Int>,
+    care: CareUi,
     onStartFocus: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onResetTimer: () -> Unit,
     onEndFocus: () -> Unit,
-    onEditBreakIdeas: () -> Unit,
     onToggleVoice: () -> Unit,
     modifier: Modifier
 ) {
@@ -215,31 +218,17 @@ private fun RingHome(
             }
             }
 
-            BambooTrack(plan, session.blockFill(now), upcomingBlock = block, showMarker = focus != null, hopping = running, skipped = session.skippedBreaks)
-
-            // What's next, updated live as the minutes go by
+            // What's next (the planned care mission), updated live as the minutes go by
             val minsLeft = ((remainingMs + MINUTE_MS - 1) / MINUTE_MS).toInt()
-            ComingUpCard(
-                if (nextBreak == null) "Next: Day complete in $minsLeft min 🎋"
-                else "Next: ${nextBreak.label()} in $minsLeft min 🍃"
-            )
+            NextMissionCard(care.missionAt(block), minsLeft, isLastRound = nextBreak == null)
+
+            BambooTrack(plan, session.blockFill(now), upcomingBlock = block, showMarker = focus != null, hopping = running, skipped = session.skippedBreaks)
 
             val doneMs = session.focusedMs(now)
             Text(
                 if (doneMs == 0L) "Today's goal: ${formatHours(plan.goalMinutes)}"
                 else "${formatDuration(doneMs)} of ${formatHours(plan.goalMinutes)} today",
                 style = MaterialTheme.typography.titleMedium
-            )
-            // Look-only in Ready / Focus; picking happens on the Break screen (step 7).
-            BreakIdeaCards(
-                ideas = breakIdeasFrom(settings),
-                helper = if (nextBreak == null) "Last round · your day is done in ${formatClock(remainingMs)}"
-                else "Pick one when your timer ends · unlocks in ${formatClock(remainingMs)}",
-                pickable = false,
-                pickedIds = emptySet(),
-                onToggle = {},
-                onEdit = onEditBreakIdeas,
-                doneToday = doneToday
             )
         }
 
