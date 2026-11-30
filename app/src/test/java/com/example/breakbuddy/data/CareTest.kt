@@ -41,4 +41,12 @@ class CareTest {
         assertEquals(listOf("me_water"), s.missions.map { it.id })
         assertEquals(2, s.toggleArea(CareArea.Pets).missions.size)
     }
+
+    @Test
+    fun careCountsPerArea() {
+        val c = careCounts(mapOf("care:Pets:Feed" to 2, "care:Me:Stretch" to 1, "Move" to 3))
+        assertEquals(2, c[CareArea.Pets])
+        assertEquals(1, c[CareArea.Me])
+        assertEquals(0, c[CareArea.Home])
+    }
 }

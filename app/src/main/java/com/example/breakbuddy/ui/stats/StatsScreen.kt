@@ -1,5 +1,12 @@
 package com.example.breakbuddy.ui.stats
 
+import com.example.breakbuddy.data.CareArea
+import com.example.breakbuddy.data.careCounts
+import com.example.breakbuddy.ui.components.CareWheel
+import com.example.breakbuddy.ui.components.icon
+import com.example.breakbuddy.ui.components.petal
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -63,7 +70,7 @@ fun StatsScreen(log: BreakLog, today: LocalDate, modifier: Modifier = Modifier) 
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text("Your breaks", style = MaterialTheme.typography.headlineMedium)
+        Text("Your week", style = MaterialTheme.typography.headlineMedium)
 
         // Two tiles: breaks today + day streak
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -82,11 +89,31 @@ fun StatsScreen(log: BreakLog, today: LocalDate, modifier: Modifier = Modifier) 
             WeekChart(week.map { it to log.day(it).breaks }, today)
         }
 
-        // What you did on breaks: today / this week
+        // This week's Care Wheels: one small flower per day (3 care moments in an area = a full petal)
         Card {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("What you did on breaks", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text("Your week's Care Wheels", style = MaterialTheme.typography.titleMedium)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                week.forEach { day ->
+                    val counts = careCounts(log.day(day).activities)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CareWheel(
+                            fill = counts.mapValues { (_, n) -> (n / 3f).coerceAtMost(1f) },
+                            size = 40.dp,
+                            modifier = Modifier.alpha(if (day.isAfter(today)) 0.35f else 1f)
+                        )
+                        Text(
+                            day.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (day == today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
+        }
+
+        // Care moments per area: today / this week
+        Card {
+            Text("Care moments", style = MaterialTheme.typography.titleMedium)
             Row(
                 Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainer).padding(3.dp),
                 horizontalArrangement = Arrangement.spacedBy(3.dp)
@@ -94,22 +121,22 @@ fun StatsScreen(log: BreakLog, today: LocalDate, modifier: Modifier = Modifier) 
                 Segment("Today", selected = !showWeek) { showWeek = false }
                 Segment("This week", selected = showWeek) { showWeek = true }
             }
-            if (activities.isEmpty()) {
+            val counts = careCounts(activities.toMap())
+            if (counts.values.sum() == 0) {
                 Text(
-                    if (showWeek) "Nothing yet this week. Your first break is coming 🍃"
-                    else "Nothing yet today. Tap what you do during your next break 🍃",
+                    if (showWeek) "Nothing yet this week. Your first care moment is coming 🌸"
+                    else "Nothing yet today. Tap Done ✓ on your next break mission 🌸",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
-                activities.forEach { (id, count) ->
-                    val idea = ideaFor(id)
+                CareArea.entries.forEach { a ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Box(Modifier.size(36.dp).clip(CircleShape).background(MintSoft), contentAlignment = Alignment.Center) {
-                            Icon(idea.icon, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(20.dp))
+                        Box(Modifier.size(36.dp).clip(CircleShape).background(a.petal), contentAlignment = Alignment.Center) {
+                            Icon(a.icon, null, tint = Color(0xFF1D1B17), modifier = Modifier.size(20.dp))
                         }
-                        Text(idea.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                        Text("×$count", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.secondary)
+                        Text(a.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        Text("×${counts[a] ?: 0}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.secondary)
                     }
                 }
             }

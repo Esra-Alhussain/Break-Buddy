@@ -129,6 +129,8 @@ fun HomeScreen(
         SessionState.DayComplete -> DayCompleteScreen(
             session = session,
             breaksToday = breaksToday,
+            careToday = care.todayCounts,
+            activeAreas = care.activeAreas,
             voiceOn = settings.mochiVoice,
             onToggleVoice = onToggleVoice,
             onSeeWeek = onSeeWeek,

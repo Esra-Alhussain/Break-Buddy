@@ -80,7 +80,8 @@ data class CareUi(
     val onDone: () -> Unit = {},
     val celebrating: Int? = null, // break whose mission was just done (celebration on screen)
     val onBackToFocus: () -> Unit = {},
-    val onKeepResting: (() -> Unit)? = null
+    val onKeepResting: (() -> Unit)? = null,
+    val todayCounts: Map<CareArea, Int> = emptyMap() // care moments done today, per area (from the log)
 ) {
     fun missionAt(afterFocus: Int): Mission? = plan?.missionAt(afterFocus, missions)
 

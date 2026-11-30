@@ -155,3 +155,14 @@ val CareArea.affirmation: String
 
 /** Break log id for a done mission: "care:Pets:Feed" (area + name, so Stats can count per area). */
 fun Mission.logId(): String = "care:${area.name}:$name"
+
+/** Care moments per area from a break log's activities ("care:Pets:Feed" = 2 → My pets +2). */
+fun careCounts(activities: Map<String, Int>): Map<CareArea, Int> {
+    val counts = CareArea.entries.associateWith { 0 }.toMutableMap()
+    activities.forEach { (id, n) ->
+        val area = id.split(":").takeIf { it.size >= 3 && it[0] == "care" }?.get(1)
+            ?.let { name -> CareArea.entries.find { it.name == name } } ?: return@forEach
+        counts[area] = counts.getValue(area) + n
+    }
+    return counts
+}

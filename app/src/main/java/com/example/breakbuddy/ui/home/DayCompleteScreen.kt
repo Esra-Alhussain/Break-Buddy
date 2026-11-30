@@ -1,5 +1,13 @@
 package com.example.breakbuddy.ui.home
 
+import com.example.breakbuddy.data.CareArea
+import com.example.breakbuddy.ui.components.CareWheel
+import com.example.breakbuddy.ui.components.icon
+import com.example.breakbuddy.ui.components.softColor
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -37,6 +45,8 @@ import com.example.breakbuddy.ui.theme.MintSoft
 fun DayCompleteScreen(
     session: Session,
     breaksToday: Int,
+    careToday: Map<CareArea, Int> = emptyMap(),
+    activeAreas: Set<CareArea> = CareArea.entries.toSet(),
     voiceOn: Boolean,
     onToggleVoice: () -> Unit,
     onSeeWeek: () -> Unit,
@@ -77,7 +87,9 @@ fun DayCompleteScreen(
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
-            BambooTrack(plan, List(plan.focusBlocks.size) { 1f }, upcomingBlock = plan.focusBlocks.size + 1, showMarker = false, skipped = session.skippedBreaks)
+            // Today's Care Wheel, fully bloomed, with the care moments per area.
+            CareWheel(fill = activeAreas.associateWith { 1f }, size = 200.dp, active = activeAreas)
+            CareCountRow(careToday, activeAreas)
             Box(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(MintSoft).padding(16.dp),
                 contentAlignment = Alignment.Center
@@ -103,5 +115,22 @@ private fun focusedText(ms: Long): String {
         h == 0 -> "${m}m"
         m == 0 -> "${h}h"
         else -> "${h}h ${m}m"
+    }
+}
+
+/** "💛 Me 3 · 🧡 My people 1 …": one soft pill per area with today's care moments. */
+@Composable
+fun CareCountRow(counts: Map<CareArea, Int>, areas: Set<CareArea> = CareArea.entries.toSet()) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+        CareArea.entries.filter { it in areas }.forEach { a ->
+            Column(
+                Modifier.clip(RoundedCornerShape(16.dp)).background(a.softColor).padding(horizontal = 10.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Icon(a.icon, null, tint = Color(0xFF1D1B17), modifier = Modifier.size(18.dp))
+                Text("${counts[a] ?: 0}", style = MaterialTheme.typography.titleMedium)
+                Text(a.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }

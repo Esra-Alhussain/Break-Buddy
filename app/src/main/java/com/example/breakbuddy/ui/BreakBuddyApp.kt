@@ -75,6 +75,7 @@ import com.example.breakbuddy.data.CarePlanStore
 import com.example.breakbuddy.data.CareSuggestions
 import com.example.breakbuddy.data.affirmation
 import com.example.breakbuddy.data.logId
+import com.example.breakbuddy.data.careCounts
 import com.example.breakbuddy.ui.home.CareUi
 import com.example.breakbuddy.session.CarePlan
 import com.example.breakbuddy.ui.settings.SettingsScreen
@@ -237,6 +238,7 @@ fun BreakBuddyApp(settings: UserSettings, onSettingsChange: (UserSettings) -> Un
                     missions = allMissions,
                     planning = planning,
                     celebrating = celebrate,
+                    todayCounts = careCounts(doneToday),
                     onDone = {
                         val st = SessionController.session.value.state
                         val b = (st as? SessionState.Break)?.afterFocus ?: (st as? SessionState.BreakFinished)?.nextBlock?.minus(1)
