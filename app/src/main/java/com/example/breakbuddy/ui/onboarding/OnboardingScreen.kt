@@ -61,6 +61,9 @@ import com.example.breakbuddy.ui.components.CareMissionPicker
 import com.example.breakbuddy.ui.components.CareWheel
 import com.example.breakbuddy.ui.components.setupFill
 import com.example.breakbuddy.ui.home.SourceChip
+import com.example.breakbuddy.ui.home.FocusRing
+import com.example.breakbuddy.ui.home.formatClock
+import com.example.breakbuddy.data.CareArea
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Box
@@ -78,8 +81,8 @@ import com.example.breakbuddy.ui.theme.AccentOrange
 import com.example.breakbuddy.ui.theme.BreakBuddyTheme
 import com.example.breakbuddy.ui.theme.MintSoft
 
-private const val PAGE_COUNT = 5 // welcome, how it works, your focus, who you care for, fill your Care Wheel
-private const val SETUP_START = 2 // "Your focus" is the first setup page
+private const val PAGE_COUNT = 6 // 3 intro screens, your focus, who you care for, fill your Care Wheel
+private const val SETUP_START = 3 // "Your focus" is the first setup page
 
 /**
  * The welcome screens (first launch) followed by the Care Wheel setup:
@@ -132,9 +135,10 @@ fun OnboardingScreen(
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             when (page) {
-                0 -> WelcomePage()
-                1 -> HowItWorksPage()
-                2 -> FocusPage(
+                0 -> IntroFocusPage(defaults.focusMinutes)
+                1 -> IntroBreaksPage(defaults.shortBreakMinutes, defaults.longBreakMinutes, defaults.longBreakEvery)
+                2 -> IntroWheelPage()
+                3 -> FocusPage(
                     focusType = focusType,
                     onFocusType = {
                         if (it != focusType) {
@@ -150,7 +154,7 @@ fun OnboardingScreen(
                     onGoalHours = { goalHours = it },
                     focusMinutes = defaults.focusMinutes
                 )
-                3 -> {
+                4 -> {
                     Title("Who do you care for today?")
                     CareAreaCards(care = care, onChange = { care = it })
                 }
@@ -188,103 +192,97 @@ fun OnboardingScreen(
     }
 }
 
+/** Intro 1: Mochi in the focus ring counting down from e.g. 25:00 while the battery drains. Loops. */
 @Composable
-private fun ColumnScope.WelcomePage() {
-    // Title + orange subtitle + Mochi grouped tightly, so there's no big gap above Mochi.
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Title("Hi! I'm Mochi 👋", minLines = 1)
-        Text(
-            "I'm your Focus Buddy!",
-            style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
-            color = AccentOrange,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
-        )
-        MochiFrame(sleepiness = 0f, size = 220.dp, modifier = Modifier.padding(top = 8.dp))
-    }
-    Text(
-        "Let's work smart on what you want to achieve today, without burning out.",
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth()
+private fun ColumnScope.IntroFocusPage(focusMinutes: Int) {
+    Title("Hi! I'm Mochi 👋", minLines = 1)
+    val t by rememberInfiniteTransition(label = "focus").animateFloat(
+        0f, 1f, infiniteRepeatable(tween(7000, easing = LinearEasing), RepeatMode.Restart), label = "t"
     )
+    val p = (t / 0.85f).coerceAtMost(1f) // drain, then a short pause before it starts again
+    val energy = 100f * (1f - p)
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        FocusRing(remaining = 1f - p, energy = energy, ringSize = 250.dp) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                MochiFrame(sleepiness = p, size = 130.dp, smooth = false)
+                Text(formatClock(((1f - p) * focusMinutes * 60_000L).toLong()), style = MaterialTheme.typography.displayMedium)
+            }
+        }
+        BatteryIcon(energy, Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = 8.dp), width = 26.dp, height = 46.dp)
+    }
+    IntroText("Focus for $focusMinutes minutes while Mochi's energy drains with yours.")
 }
 
-/**
- * A looping 8-second story: Mochi focuses and the big battery drains (Mochi gets sleepy),
- * a leaf floats in, the battery refills (Mochi wakes up). The 3 labels light up in turn.
- */
+/** Intro 2: the bamboo path of breaks (5 / 5 / 15 min); the battery refills a bit, then fully. Loops. */
 @Composable
-private fun ColumnScope.HowItWorksPage() {
-    Title("Focus drains.\nBreaks refill.")
-
-    // t goes 0 → 1 over 8 seconds, then starts again. Everything below is worked out from t.
-    val t by rememberInfiniteTransition(label = "story").animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(8000, easing = LinearEasing), RepeatMode.Restart),
-        label = "t"
+private fun ColumnScope.IntroBreaksPage(shortMinutes: Int, longMinutes: Int, longEvery: Int) {
+    Title("Breaks refill Mochi")
+    val steps = longEvery // breaks shown: short, short, …, long
+    val t by rememberInfiniteTransition(label = "breaks").animateFloat(
+        0f, steps.toFloat() + 0.6f, infiniteRepeatable(tween(2200 * steps + 1300, easing = LinearEasing), RepeatMode.Restart), label = "t"
     )
-    val energy = when {
-        t < 0.45f -> 100f - 85f * (t / 0.45f)               // focus: drains 100 → 15
-        t < 0.62f -> 15f                                    // leaf on its way
-        t < 0.80f -> 15f + 85f * ((t - 0.62f) / 0.18f)      // break: refills 15 → 100
-        else -> 100f                                        // rest a moment, then repeat
+    val step = t.toInt().coerceAtMost(steps - 1) // which break we're at
+    val inStep = (t - step).coerceIn(0f, 1f)
+    val refillTo = if (step == steps - 1) 100f else 70f // short = partly, long = fully
+    val energy = if (t >= steps) 100f
+    else if (inStep < 0.5f) 100f - (100f - 25f) * (inStep / 0.5f) * (if (step == 0) 1f else 0.6f) // focus drains
+    else 25f + (refillTo - 25f) * ((inStep - 0.5f) / 0.5f) // break refills
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        MochiFrame(sleepiness = 1f - energy / 100f, size = 150.dp, smooth = false)
+        BatteryIcon(energy, width = 46.dp, height = 82.dp)
     }
-    val label = when {
-        t < 0.12f -> 0  // Focus
-        t < 0.55f -> 1  // Energy drains
-        else -> 2       // Break refills
-    }
-    // Leaf: floats from the top left into the battery between t = 0.45 and 0.62.
-    val leafP = ((t - 0.45f) / 0.17f).coerceIn(0f, 1f)
-    val leafVisible = t in 0.45f..0.64f
-
-    Box(Modifier.fillMaxWidth().height(220.dp), contentAlignment = Alignment.Center) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            MochiFrame(sleepiness = 1f - energy / 100f, size = 200.dp, smooth = false)
-            Box(contentAlignment = Alignment.Center) {
-                BatteryIcon(energy, width = 52.dp, height = 92.dp)
-                if (leafVisible) {
-                    val wobble = kotlin.math.sin(leafP * 3 * Math.PI).toFloat() * 14f
-                    Icon(
-                        Icons.Filled.Eco, contentDescription = null,
-                        tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier
-                            .offset(x = (-150f * (1 - leafP)).dp, y = (-90f * (1 - leafP) + wobble * (1 - leafP)).dp)
-                            .size(36.dp)
-                            .graphicsLayer {
-                                rotationZ = -40f * (1 - leafP)
-                                val shrink = if (leafP > 0.85f) 1f - (leafP - 0.85f) / 0.15f * 0.7f else 1f
-                                scaleX = shrink; scaleY = shrink
-                                alpha = if (t > 0.62f) 1f - (t - 0.62f) / 0.02f else 1f
-                            }
-                    )
-                }
+    // The bamboo path: a leaf stop for every break, the long one bigger.
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        repeat(steps) { i ->
+            val long = i == steps - 1
+            val lit = i < step || (i == step && inStep >= 0.5f) || t >= steps
+            Box(
+                Modifier.width(26.dp).height(8.dp).clip(CircleShape)
+                    .background(if (i <= step) AccentOrange else MaterialTheme.colorScheme.surfaceContainerHighest)
+            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 4.dp)) {
+                Box(
+                    Modifier.size(if (long) 48.dp else 38.dp).clip(CircleShape)
+                        .background(if (lit) MintSoft else MaterialTheme.colorScheme.surfaceContainerLowest),
+                    contentAlignment = Alignment.Center
+                ) { Leaf(if (long) 28 else 20) }
+                Text(
+                    "${if (long) longMinutes else shortMinutes} min",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (lit) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
+    IntroText("After every round, a $shortMinutes-minute break. After $longEvery rounds, a $longMinutes-minute long break.")
+}
 
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-        listOf("Focus", "Energy drains", "Break refills").forEachIndexed { i, text ->
-            if (i > 0) StoryDot()
-            StoryLabel(text, lit = i == label)
-        }
+/** Intro 3: the Care Wheel, its petals filling one after another. Loops. */
+@Composable
+private fun ColumnScope.IntroWheelPage() {
+    Title("Your Care Wheel")
+    val t by rememberInfiniteTransition(label = "wheel").animateFloat(
+        0f, 5f, infiniteRepeatable(tween(6000, easing = LinearEasing), RepeatMode.Restart), label = "t"
+    )
+    val filled = t.toInt() // 0..4 petals full
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        CareWheel(
+            fill = CareArea.entries.associateWith { if (it.ordinal < filled) 1f else 0f },
+            size = 230.dp
+        )
     }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Caption("Small leaf ")
-        Leaf(14)
-        Caption(" = short break  ·  Big leaf ")
-        Leaf(20)
-        Caption(" = long break")
-    }
+    IntroText("Fill your breaks with small care moments, and watch your day bloom.")
+}
+
+@Composable
+private fun IntroText(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
