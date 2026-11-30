@@ -328,14 +328,22 @@ const STEPS = [
   },
   // ---------- Care Wheel update (MUST CW1–CW6, NICE CW7–CW8) ----------
   {
-    num: "CW1", short: "Care areas", title: "Care Wheel 1 · Care areas data (MUST)", status: "next",
+    num: "CW1", short: "Care areas", title: "Care Wheel 1 · Care areas data (MUST)", status: "done", testNote: "done 14:30 · 4 new automatic tests pass",
     what: "Four care areas: Me (yellow, always on), My people (coral), My home (sky blue), My pets (lavender). Each has missions (name, icon, minutes, optional \"every 1 h\"): 4 suggestions per area + your own. Saved on the phone.",
     why: "Breaks become small care moments for you and the people, home and pets you love.",
     layers: ["Storage"],
-    preview: phone(`<div class="t">💛 Me · 🧡 My people · 💙 My home · 💜 My pets</div><div class="card">💧 Drink water · 1 min</div><div class="card">🐾 Fresh water · 1 min · every 1 h</div>`)
+    before: `<p class="later-note">Breaks only knew \"recharge ideas\" like Move my body or Fresh air.</p>`,
+    after: `<div class="flow"><span style="background:#FFF5D1;border-color:#F9D66B">💛 Me · always on</span><span style="background:#FFE8E8;border-color:#F79B9B">🧡 My people</span><span style="background:#E6F3FD;border-color:#84C5F4">💙 My home</span><span style="background:#EFEAFF;border-color:#B8A4F5">💜 My pets</span></div><p class="later-note" style="margin-top:10px">16 suggested missions (4 per area), e.g. Drink water · 1 min, Fresh water · 1 min · every 1 h, plus your own. Nothing new on screen yet: the setup screens come in CW2.</p>`,
+    files: [
+      ["data/Care.kt", "The 4 areas with their petal colors, what a mission is, the 16 suggestions, and your choices (areas, picked missions, own missions).", "new"],
+      ["data/UserSettings.kt · SettingsRepository.kt", "Your Care Wheel choices are saved on the phone with the other settings."],
+      ["ui/components/CareIcons.kt", "A picture for each mission (water drop, paw, laundry…) and the area colors.", "new"],
+      ["test/…/CareTest.kt", "4 checks: 4 suggestions per area, Me always on, own missions saved, only chosen areas count.", "new"]
+    ],
+    tip: "Your own missions are saved as simple text lines like \"custom_1|Home|Water the plants|home|5|\". Each | separates one piece of information."
   },
   {
-    num: "CW2", short: "Care setup", title: "Care Wheel 2 · Setup after onboarding (MUST)", status: "later",
+    num: "CW2", short: "Care setup", title: "Care Wheel 2 · Setup after onboarding (MUST)", status: "next",
     what: "Your focus → \"Who do you care for today?\" (Me locked on) → \"Fill your Care Wheel\" (petals fill as you pick, 4 tiles per area, \"＋ Add your own\" sorted by Mochi's AI) → \"✨ Mochi, plan my day\". Replaces \"What helps you recharge?\".",
     why: "Mochi learns who you care for and what small things help.",
     layers: ["Screens", "Storage", "AI helper"],
