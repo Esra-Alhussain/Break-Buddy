@@ -75,7 +75,7 @@ object BuiltInText {
         MochiEvent.AppOpen to listOf("Welcome back! Ready to focus?", "Yay, you're here!", "Hello! Ready for a cozy day?"),
         MochiEvent.FocusChosen to listOf("Ooh, good choice!", "I love that. Let's do it together!", "Got it! I'll plan around that."),
         MochiEvent.Start to listOf("Here we go! I'm right beside you.", "Let's start gently.", "One round at a time. Go!"),
-        MochiEvent.Pause to listOf("Pausing. We're {p}!", "Take your time. We're {p}.", "Little pause. {p}, nice!"),
+        MochiEvent.Pause to listOf("Pausing. We're {p}!", "Take your time. We're {p}.", "Little pause. We're {p}, nice!"),
         MochiEvent.Resume to listOf("Welcome back! Let's keep going.", "And we're off again!", "Back to it, together."),
         MochiEvent.LastFive to listOf("Just 5 more minutes!", "Almost break time. Finish strong!", "5 minutes left, you've got this."),
         MochiEvent.BreakStart to listOf("Break time! Pick what you'd like to do. 🍃", "You earned this! What will you do on your break?", "Bamboo time! Choose something nice below."),
