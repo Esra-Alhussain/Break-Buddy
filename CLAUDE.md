@@ -75,7 +75,7 @@ Design reference: images in /design (Stitch). Match them.
 Build order from now: 8 → 7 → 6 → 6b (animations) → 9 → 10. (Steps 6 and 7 are already built; after 8 we come back to them for fixes and phone testing.)
 
 ## Care Wheel update (Nov 30) — designs in design/care-wheel/ (match them)
-Steps 1–10 are done. New steps, in order; test on phone, commit + push after each, mark done on the progress page.
+Steps 1–10 are done. CW1–CW8 built Nov 30 (CW1 14:30 · CW2 14:34 · CW3 14:38 · CW4 14:40 · CW5+CW6 15:26 · CW7 15:45 · CW8 15:47), waiting for phone tests.
 Stop new work at 6 p.m.
 MUST:
 - CW1 Care areas data: Me (yellow, always on), My people (coral), My home (sky blue), My pets (lavender). Missions: area, name, icon, minutes, optional repeat ("every 1 h"); 4 suggestions per area (as in setup_2 design) + user-added. Saved on the phone.
