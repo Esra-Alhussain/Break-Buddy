@@ -1,0 +1,234 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Focus Buddy — Mission done</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent-orange': '#EA6944',
+        'accent-mint': '#7BD8B8',
+        'mint-soft': '#D8F5EA',
+        'peach-soft': '#FFEDE8',
+        'petal-me': '#F9D66B',
+        'petal-me-soft': '#FFF5D1',
+        'on-petal-me': '#5C4300',
+        'petal-people': '#F79B9B',
+        'petal-people-soft': '#FFE8E8',
+        'on-petal-people': '#6B1D1D',
+        'petal-home': '#84C5F4',
+        'petal-home-soft': '#E4F3FF',
+        'on-petal-home': '#0D436B',
+        'petal-pets': '#B8A4F5',
+        'petal-pets-soft': '#EFEAFF',
+        'on-petal-pets': '#392373',
+        'light-primary': '#A43716',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#C54F2C',
+        'light-on-primary-container': '#FFFBFF',
+        'light-secondary': '#006B54',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#94F2D1',
+        'light-on-secondary-container': '#007057',
+        'light-tertiary': '#006575',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#008093',
+        'light-on-tertiary-container': '#F8FDFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFF8F0',
+        'light-on-background': '#1D1B17',
+        'light-surface': '#FFF8F0',
+        'light-surface-dim': '#DFD9D2',
+        'light-surface-bright': '#FFF8F0',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F9F3EB',
+        'light-surface-container': '#F3EDE5',
+        'light-surface-container-high': '#EDE7DF',
+        'light-surface-container-highest': '#E7E2DA',
+        'light-on-surface': '#1D1B17',
+        'light-surface-variant': '#FCDBD3',
+        'light-on-surface-variant': '#58423C',
+        'light-outline': '#8B716A',
+        'light-outline-variant': '#DFC0B7',
+        'light-inverse-surface': '#32302B',
+        'light-inverse-on-surface': '#F6F0E8',
+        'light-inverse-primary': '#FFB5A0',
+        'light-shadow': '#3B0900',
+        'light-scrim': '#000000',
+        'dark-primary': '#FFB5A0',
+        'dark-on-primary': '#601500',
+        'dark-primary-container': '#EA6944',
+        'dark-on-primary-container': '#3B0900',
+        'dark-secondary': '#7BD8B8',
+        'dark-on-secondary': '#00382A',
+        'dark-secondary-container': '#00765C',
+        'dark-on-secondary-container': '#9DFAD9',
+        'dark-tertiary': '#6BD5EB',
+        'dark-on-tertiary': '#00363F',
+        'dark-tertiary-container': '#259EB3',
+        'dark-on-tertiary-container': '#002026',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#15130F',
+        'dark-on-background': '#E7E2DA',
+        'dark-surface': '#15130F',
+        'dark-surface-dim': '#15130F',
+        'dark-surface-bright': '#3B3934',
+        'dark-surface-container-lowest': '#100E0A',
+        'dark-surface-container-low': '#1D1B17',
+        'dark-surface-container': '#211F1B',
+        'dark-surface-container-high': '#2C2A25',
+        'dark-surface-container-highest': '#37352F',
+        'dark-on-surface': '#E7E2DA',
+        'dark-surface-variant': '#58423C',
+        'dark-on-surface-variant': '#DFC0B7',
+        'dark-outline': '#A78B83',
+        'dark-outline-variant': '#58423C',
+        'dark-inverse-surface': '#E7E2DA',
+        'dark-inverse-on-surface': '#32302B',
+        'dark-inverse-primary': '#A73918',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '10px',
+        'DEFAULT': '16px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Nunito"', 'sans-serif'],
+        'headline': ['"Nunito"', 'sans-serif'],
+        'title': ['"Nunito"', 'sans-serif'],
+        'body': ['"Reddit Sans"', 'sans-serif'],
+        'label': ['"Nunito"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '280ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&amp;family=Reddit+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; overflow: hidden; white-space: nowrap; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-light-surface flex flex-col justify-between px-page-margin pt-14 pb-10" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <main class="flex-1 flex flex-col items-center justify-center gap-6">
+      <!-- Care Wheel Flower Filling with Warm Light + Confetti + Mochi Hugging -->
+      <div class="relative w-64 h-64 flex items-center justify-center" role="img" aria-label="My pets petal filled with warm light and Mochi hugging the Care Wheel">
+        <svg viewBox="0 0 240 240" class="w-64 h-64 overflow-visible">
+          <!-- Confetti Dots -->
+          <circle cx="34" cy="48" r="5" fill="#F9D66B"></circle>
+          <circle cx="204" cy="42" r="6" fill="#F79B9B"></circle>
+          <circle cx="212" cy="186" r="5" fill="#84C5F4"></circle>
+          <circle cx="30" cy="192" r="5.5" fill="#B8A4F5"></circle>
+          <rect x="64" y="24" width="9" height="9" rx="3" transform="rotate(20 68 28)" fill="#7BD8B8"></rect>
+          <rect x="174" y="204" width="9" height="9" rx="3" transform="rotate(-15 178 208)" fill="#EA6944"></rect>
+
+          <!-- Glow behind newly filled Left Petal (My pets) -->
+          <circle cx="66" cy="120" r="46" fill="#EFEAFF"></circle>
+
+          <!-- Top Petal: Me (half filled) -->
+          <path d="M120 112 C90 78 90 26 120 18 C150 26 150 78 120 112 Z" fill="#FFF5D1"></path>
+          <path d="M120 112 C98 86 96 58 106 44 L134 44 C144 58 142 86 120 112 Z" fill="#F9D66B"></path>
+          <!-- Right Petal: My people (pale) -->
+          <path d="M128 120 C162 90 214 90 222 120 C214 150 162 150 128 120 Z" fill="#FFE8E8"></path>
+          <!-- Bottom Petal: My home (pale) -->
+          <path d="M120 128 C150 162 150 214 120 222 C90 214 90 162 120 128 Z" fill="#E4F3FF"></path>
+          <!-- Left Petal: My pets (FULL warm lavender light) -->
+          <path d="M112 120 C78 150 26 150 18 120 C26 90 78 90 112 120 Z" fill="#B8A4F5"></path>
+
+          <!-- Mochi Center Hugging -->
+          <circle cx="120" cy="120" r="34" fill="#FFF8F0" stroke="#FFFFFF" stroke-width="4"></circle>
+          <path d="M99 108 C97 96 104 92 110 99 Z" fill="#FFF8F0" stroke="#D95D39" stroke-width="2"></path>
+          <path d="M141 108 C143 96 136 92 130 99 Z" fill="#FFF8F0" stroke="#D95D39" stroke-width="2"></path>
+          <ellipse cx="120" cy="120" rx="22" ry="19" fill="#D95D39"></ellipse>
+          <ellipse cx="111" cy="111" rx="3" ry="2" fill="#FFF8F0"></ellipse>
+          <ellipse cx="129" cy="111" rx="3" ry="2" fill="#FFF8F0"></ellipse>
+          <path d="M101 124 C101 119 109 118 114 120 C117 117 123 117 126 120 C131 118 139 119 139 124 C139 131 130 136 120 136 C110 136 101 131 101 124 Z" fill="#FFF8F0"></path>
+          <!-- Happy closed-arch eyes -->
+          <path d="M108 120 Q112 116 116 120" stroke="#1D1B17" stroke-width="2.2" stroke-linecap="round" fill="none"></path>
+          <path d="M124 120 Q128 116 132 120" stroke="#1D1B17" stroke-width="2.2" stroke-linecap="round" fill="none"></path>
+          <ellipse cx="120" cy="124" rx="2.5" ry="1.8" fill="#1D1B17"></ellipse>
+          <path d="M116 128 Q120 132 124 128" stroke="#5C2412" stroke-width="1.8" stroke-linecap="round" fill="none"></path>
+          <!-- Little paws hugging the rim -->
+          <ellipse cx="94" cy="134" rx="7" ry="5" fill="#D95D39"></ellipse>
+          <ellipse cx="146" cy="134" rx="7" ry="5" fill="#D95D39"></ellipse>
+        </svg>
+      </div>
+
+      <!-- Kind Affirmation Card -->
+      <section class="w-full bg-petal-pets-soft rounded-2xl p-5 text-center flex flex-col items-center gap-2 shadow-[0_8px_22px_-6px_rgba(57,35,115,0.12)]">
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-petal-pets text-on-petal-pets px-3 py-1 font-label text-label-sm" data-design-text-token="label-sm">
+          <span class="material-symbols-outlined text-[15px]" style="font-variation-settings: &#39;FILL&#39; 1;">pets</span>
+          My pets · +1
+        </span>
+        <h1 class="font-headline text-headline-md text-on-petal-pets text-balance" data-design-text-token="headline-md">
+          You took care of someone you love
+        </h1>
+      </section>
+    </main>
+
+    <!-- Bottom Action -->
+    <footer>
+      <!-- COMPONENT: button-primary -->
+      <a href="../home/Home.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center rounded-full bg-light-primary text-light-on-primary px-7 py-4 shadow-[0_8px_20px_-4px_rgba(164,55,22,0.28)] transition-transform duration-state-change ease-state-change hover:opacity-95 active:scale-[0.98]">
+        <span class="font-label text-label-lg" data-design-text-token="label-lg">Back to focus</span>
+      </a>
+    </footer>
+
+  </div>
+
+
+</body></html>
