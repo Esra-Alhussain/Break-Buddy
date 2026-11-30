@@ -432,11 +432,19 @@ const STEPS = [
     tip: "Each intro is one looping clock t (0 → 1 over a few seconds). Everything on screen (ring, battery, Mochi's sleepiness, which leaf is lit) is worked out from t."
   },
   {
-    num: "CW8", short: "Bloom + tabs", title: "Care Wheel 8 · Day complete, Stats, Settings (NICE)", status: "next",
-    what: "Day complete: a fully bloomed wheel with counts per area. Stats: the week's wheels + care moments per area. Settings: timers, goal, care areas and missions, voice. No repeated content between tabs.",
+    num: "CW8", short: "Bloom + tabs", title: "Care Wheel 8 · Day complete, Stats, Settings (NICE)", status: "done", testNote: "done 15:47 · waiting for your phone test",
+    what: "Day complete: a fully bloomed wheel with care moments per area. Stats: this week's Care Wheels (one small flower per day) + care moments per area (today / this week). Settings: timers, goal, focus, care areas and missions, voice. No repeated content between tabs.",
     why: "See your care add up over the week.",
     layers: ["Screens", "Storage"],
-    preview: phone(`<div class="t">Your week</div><div class="big">🌸🌸🌼🌸</div><div class="s">Me 12 · People 5 · Home 7 · Pets 9</div>`, { tabs: 1 })
+    before: phone(`<div class="t" style="align-self:flex-start">Your breaks</div><div class="chips"><span class="chip">🍃 3 today</span><span class="chip">🔥 2 day streak</span></div><div class="bars"><i style="height:40%"></i><i style="height:70%"></i><i class="today" style="height:60%"></i></div><div class="card">🤸 Move my body ×3<br>🛋️ Just rest ×2</div>`, { tabs: 1 }),
+    after: phone(`<div class="t" style="align-self:flex-start">Your week</div><div class="chips"><span class="chip">🍃 3 today</span><span class="chip">🔥 2 day streak</span></div><div class="bars"><i style="height:40%"></i><i style="height:70%"></i><i class="today" style="height:60%"></i></div><div class="card">Your week's Care Wheels<br>🌸 🌸 🌼 🌸 · · ·</div><div class="card">💛 Me ×4 · 🧡 People ×1<br>💙 Home ×2 · 💜 Pets ×3</div>`, { tabs: 1 }),
+    files: [
+      ["ui/home/DayCompleteScreen.kt", "The bamboo track is replaced by a fully bloomed Care Wheel and one pill per area with today's care moments."],
+      ["ui/stats/StatsScreen.kt", "New: this week's Care Wheels (3 moments in an area = a full petal) and care moments per area, instead of the old break-idea list."],
+      ["data/Care.kt + CareTest.kt", "careCounts: counts \"care:Pets:Feed\" log entries per area. 1 new test."],
+      ["ui/home/HomeScreen.kt · TodayScreen.kt · ui/BreakBuddyApp.kt", "Pass today's care counts to Day complete."]
+    ],
+    tip: "Stats never stores wheels. It rebuilds each day's flower from the break log every time, so old days still show up correctly."
   }
 ];
 
