@@ -123,3 +123,23 @@ data class CareSetup(
         }
     }
 }
+
+/** Keyword fallback for "＋ Add your own": guesses the area from words in the text. Unknown → Me. */
+object CareSorter {
+    private val words: Map<CareArea, List<String>> = mapOf(
+        CareArea.Pets to listOf("cat", "dog", "pet", "puppy", "kitten", "litter", "fish", "bird", "hamster", "rabbit", "bunny", "aquarium", "vet", "leash"),
+        CareArea.People to listOf("mom", "mum", "dad", "kid", "child", "baby", "son", "daughter", "friend", "family", "partner", "wife", "husband",
+            "grandma", "grandpa", "sister", "brother", "call", "text", "message", "hug", "visit", "neighbor", "neighbour"),
+        CareArea.Home to listOf("dish", "laundry", "cook", "clean", "tidy", "vacuum", "plant", "trash", "garbage", "bed", "fold", "iron",
+            "sweep", "mop", "grocer", "dinner", "lunch", "kitchen", "room", "desk", "fridge", "window", "garden", "bathroom"),
+        CareArea.Me to listOf("water", "drink", "stretch", "read", "snack", "breathe", "meditat", "yoga", "nap", "journal", "music",
+            "walk", "exercise", "eye", "tea", "coffee", "sun", "air", "pray", "rest")
+    )
+
+    fun byKeywords(text: String): CareArea {
+        val t = text.lowercase()
+        // Pets and people first: "walk the dog" is a pet mission, "call mom" is a people mission.
+        return listOf(CareArea.Pets, CareArea.People, CareArea.Home, CareArea.Me)
+            .firstOrNull { area -> words.getValue(area).any { it in t } } ?: CareArea.Me
+    }
+}

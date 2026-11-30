@@ -1,6 +1,8 @@
 package com.example.breakbuddy.ai
 
 import android.util.Log
+import com.example.breakbuddy.data.CareArea
+import com.example.breakbuddy.data.CareSorter
 import com.google.firebase.Firebase
 import com.google.firebase.ai.InferenceMode
 import com.google.firebase.ai.InferenceSource
@@ -156,6 +158,63 @@ object MochiAi {
             ?: AiText(BuiltInText.line(event, avoid = recentLines, progress = progress, hasRecording = MochiVoice::hasRecording), AiSource.BuiltIn)
         remember(result.text)
         return result
+    }
+
+
+    // Low temperature for sorting and planning: we want reliable, structured answers.
+    private val planModel by lazy {
+        Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
+            modelName = CLOUD_MODEL,
+            generationConfig = generationConfig {
+                maxOutputTokens = 400
+                temperature = 0.2f
+            },
+            onDeviceConfig = OnDeviceConfig(mode = InferenceMode.PREFER_ON_DEVICE, maxOutputTokens = 256, temperature = 0.2f)
+        )
+    }
+
+    /** "＋ Add your own": Mochi's AI puts the typed task in a care area. Keyword fallback if AI fails. */
+    suspend fun sortMission(text: String): Pair<CareArea, AiSource> {
+        val prompt = """
+            Sort this small break task into exactly one care area.
+            ME = caring for yourself (drink, stretch, read, rest, hobbies).
+            PEOPLE = family, friends, kids, partner.
+            HOME = chores and the house.
+            PETS = animals.
+            Task: "${text.trim()}"
+            Reply with only one word: ME, PEOPLE, HOME or PETS.
+        """.trimIndent()
+        val answer = askRaw(prompt, planModel)
+        val area = answer?.first?.uppercase()?.let { a ->
+            when {
+                "PEOPLE" in a -> CareArea.People
+                "HOME" in a -> CareArea.Home
+                "PETS" in a || "PET" in a -> CareArea.Pets
+                "ME" in a -> CareArea.Me
+                else -> null
+            }
+        }
+        return if (area != null && answer != null) area to answer.second
+        else CareSorter.byKeywords(text) to AiSource.BuiltIn
+    }
+
+    /** Asks the hybrid model and returns the whole raw answer + where it ran, or null on failure. */
+    private suspend fun askRaw(prompt: String, useModel: GenerativeModel, timeoutMs: Long = TIMEOUT_MS): Pair<String, AiSource>? = try {
+        withTimeout(timeoutMs) {
+            val response = useModel.generateContent(prompt)
+            val text = response.text?.trim().takeUnless { it.isNullOrEmpty() } ?: return@withTimeout null
+            val source = if (response.inferenceSource == InferenceSource.ON_DEVICE) AiSource.OnDevice else AiSource.Cloud
+            Log.i(TAG, "AI raw ($source): $text")
+            text to source
+        }
+    } catch (e: TimeoutCancellationException) {
+        Log.w(TAG, "AI timed out")
+        null
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "AI failed", e)
+        null
     }
 
     /** Asks the hybrid model. Returns null if it fails, times out, or gives nothing usable. */

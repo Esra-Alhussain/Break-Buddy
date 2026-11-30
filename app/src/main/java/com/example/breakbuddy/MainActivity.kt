@@ -36,10 +36,12 @@ class MainActivity : ComponentActivity() {
                 when {
                     current == null ->
                         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-                    !current.onboardingDone -> OnboardingScreen(onFinish = {
+                    !current.onboardingDone -> OnboardingScreen(start = current, onFinish = {
                         MochiTalk.markFirstOpen() // Mochi introduces itself on Home
                         save(it)
                     })
+                    // Already onboarded before the Care Wheel existed: show just the setup once.
+                    !current.careSetupDone -> OnboardingScreen(start = current, setupOnly = true, onFinish = save)
                     else -> BreakBuddyApp(settings = current, onSettingsChange = save)
                 }
             }

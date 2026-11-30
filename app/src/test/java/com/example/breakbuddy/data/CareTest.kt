@@ -28,6 +28,14 @@ class CareTest {
     }
 
     @Test
+    fun keywordSorter() {
+        assertEquals(CareArea.Pets, CareSorter.byKeywords("Walk the dog"))
+        assertEquals(CareArea.People, CareSorter.byKeywords("Call mom"))
+        assertEquals(CareArea.Home, CareSorter.byKeywords("Water the plants"))
+        assertEquals(CareArea.Me, CareSorter.byKeywords("Play guitar"))
+    }
+
+    @Test
     fun missionsOnlyFromActiveAreas() {
         val s = CareSetup(picked = setOf("me_water", "pets_feed"))
         assertEquals(listOf("me_water"), s.missions.map { it.id })

@@ -54,18 +54,22 @@ import androidx.compose.ui.graphics.graphicsLayer
 import com.example.breakbuddy.ui.home.BatteryIcon
 import com.example.breakbuddy.ui.home.MochiFrame
 import com.example.breakbuddy.ui.home.MochiSaysAboutFocus
+import com.example.breakbuddy.ai.AiSource
 import com.example.breakbuddy.ai.MochiEvent
+import com.example.breakbuddy.ui.components.CareAreaCards
+import com.example.breakbuddy.ui.components.CareMissionPicker
+import com.example.breakbuddy.ui.components.CareWheel
+import com.example.breakbuddy.ui.components.setupFill
+import com.example.breakbuddy.ui.home.SourceChip
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
 import com.example.breakbuddy.ai.MochiTalk
 import com.example.breakbuddy.ai.TalkInfo
 import androidx.compose.ui.platform.LocalContext
 import com.example.breakbuddy.data.FocusType
-import com.example.breakbuddy.data.Recharge
 import com.example.breakbuddy.data.UserSettings
-import com.example.breakbuddy.data.addCustomRecharge
 import com.example.breakbuddy.data.focusRounds
-import com.example.breakbuddy.data.toggleCustomRecharge
-import com.example.breakbuddy.ui.components.AddOwnChip
-import com.example.breakbuddy.ui.components.CustomRechargeIcon
 import com.example.breakbuddy.ui.components.HoursStepper
 import com.example.breakbuddy.ui.components.IconChip
 import com.example.breakbuddy.ui.components.ShortTextField
@@ -74,37 +78,42 @@ import com.example.breakbuddy.ui.theme.AccentOrange
 import com.example.breakbuddy.ui.theme.BreakBuddyTheme
 import com.example.breakbuddy.ui.theme.MintSoft
 
-private const val PAGE_COUNT = 4
+private const val PAGE_COUNT = 5 // welcome, how it works, your focus, who you care for, fill your Care Wheel
+private const val SETUP_START = 2 // "Your focus" is the first setup page
 
 /**
- * The 4 welcome screens, shown only on first launch.
+ * The welcome screens (first launch) followed by the Care Wheel setup:
+ * Your focus → Who do you care for today? → Fill your Care Wheel → "✨ Mochi, plan my day".
+ * Existing users who never filled their wheel start at [startPage] = SETUP_START.
  * Your choices are kept here until the end, then handed to [onFinish] to be saved.
  */
 @Composable
-fun OnboardingScreen(onFinish: (UserSettings) -> Unit) {
-    val defaults = UserSettings()
+fun OnboardingScreen(
+    start: UserSettings = UserSettings(),
+    setupOnly: Boolean = false,
+    onFinish: (UserSettings) -> Unit
+) {
+    val defaults = start
+    val firstPage = if (setupOnly) SETUP_START else 0
     // "Saveable" = kept when the phone rotates.
-    var page by rememberSaveable { mutableIntStateOf(0) }
+    var page by rememberSaveable { mutableIntStateOf(firstPage) }
     var focusType by rememberSaveable { mutableStateOf(defaults.focusType) }
     var goalHours by rememberSaveable { mutableIntStateOf(defaults.dailyGoalHours) }
-    var recharge by rememberSaveable { mutableStateOf(defaults.recharge) }
     var customFocus by rememberSaveable { mutableStateOf(defaults.customFocus) }
-    var customRecharge by rememberSaveable { mutableStateOf(defaults.customRecharge) }
-    var customRechargeOn by rememberSaveable { mutableStateOf(defaults.customRechargeOn) }
+    var care by remember { mutableStateOf(defaults.care) }
+    var aiSource by remember { mutableStateOf<AiSource?>(null) }
     val context = LocalContext.current
 
-    // Phone's back button goes to the previous welcome screen.
-    BackHandler(enabled = page > 0) { page-- }
+    // Phone's back button goes to the previous screen.
+    BackHandler(enabled = page > firstPage) { page-- }
 
-    // Skip keeps the default recharge chips and drops any items typed on that page.
-    fun finish(skip: Boolean) = onFinish(
+    fun finish() = onFinish(
         defaults.copy(
             focusType = focusType,
             customFocus = if (focusType == FocusType.Other) customFocus.trim() else "",
             dailyGoalHours = goalHours,
-            recharge = if (skip) defaults.recharge else recharge,
-            customRecharge = if (skip) emptyList() else customRecharge,
-            customRechargeOn = if (skip) emptySet() else customRechargeOn,
+            care = care,
+            careSetupDone = true,
             onboardingDone = true
         )
     )
@@ -114,7 +123,7 @@ fun OnboardingScreen(onFinish: (UserSettings) -> Unit) {
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .systemBarsPadding()
-            .padding(start = 20.dp, end = 20.dp, top = 48.dp, bottom = 32.dp)
+            .padding(start = 20.dp, end = 20.dp, top = 32.dp, bottom = 24.dp)
     ) {
         Column(
             modifier = Modifier
@@ -131,7 +140,7 @@ fun OnboardingScreen(onFinish: (UserSettings) -> Unit) {
                         if (it != focusType) {
                             // Mochi reacts to your choice (bubble + voice).
                             val choice = defaults.copy(focusType = it, customFocus = customFocus)
-                            MochiTalk.react(context, MochiEvent.FocusChosen, TalkInfo(choice.focusForAi, 0, goalHours * 60), voiceOn = true)
+                            MochiTalk.react(context, MochiEvent.FocusChosen, TalkInfo(choice.focusForAi, 0, goalHours * 60), voiceOn = defaults.mochiVoice)
                         }
                         focusType = it
                     },
@@ -141,26 +150,24 @@ fun OnboardingScreen(onFinish: (UserSettings) -> Unit) {
                     onGoalHours = { goalHours = it },
                     focusMinutes = defaults.focusMinutes
                 )
+                3 -> {
+                    Title("Who do you care for today?")
+                    CareAreaCards(care = care, onChange = { care = it })
+                }
                 else -> {
-                    // Reuse the same add/toggle rules as Settings.
-                    val custom = UserSettings(customRecharge = customRecharge, customRechargeOn = customRechargeOn)
-                    fun applyCustom(s: UserSettings) {
-                        customRecharge = s.customRecharge
-                        customRechargeOn = s.customRechargeOn
+                    // AI chip shows up once Mochi's AI has sorted something you added.
+                    aiSource?.let { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { SourceChip(it) } }
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Title("Fill your Care Wheel", minLines = 1)
+                        Spacer(Modifier.height(8.dp))
+                        CareWheel(fill = setupFill(care::pickedIn), size = 144.dp, active = care.activeAreas)
                     }
-                    RechargePage(
-                        selected = recharge,
-                        onToggle = { r -> recharge = if (r in recharge) recharge - r else recharge + r },
-                        customItems = customRecharge,
-                        customOn = customRechargeOn,
-                        onToggleCustom = { applyCustom(custom.toggleCustomRecharge(it)) },
-                        onAddCustom = { applyCustom(custom.addCustomRecharge(it)) }
-                    )
+                    CareMissionPicker(care = care, onChange = { care = it }, onAiSource = { aiSource = it })
                 }
             }
         }
 
-        // Bottom: main button, "Skip" on the last page, page dots
+        // Bottom: main button + page dots
         Column(
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -168,26 +175,15 @@ fun OnboardingScreen(onFinish: (UserSettings) -> Unit) {
         ) {
             val last = page == PAGE_COUNT - 1
             Button(
-                onClick = { if (last) finish(skip = false) else page++ },
+                onClick = { if (last) finish() else page++ },
+                enabled = !last || care.missions.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
-                Text(if (last) "Let's start" else "Next", style = MaterialTheme.typography.labelLarge)
+                Text(if (last) "✨ Mochi, plan my day" else "Next", style = MaterialTheme.typography.labelLarge)
             }
-            // Skip = start without changing the recharge chips (keeps the defaults).
-            // It always takes up space (invisible on pages 1–3), so the button never moves.
-            Text(
-                "Skip",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .alpha(if (last) 1f else 0f)
-                    .clip(CircleShape)
-                    .clickable(enabled = last) { finish(skip = true) }
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
-            )
-            PageDots(current = page)
+            PageDots(current = page - firstPage, count = PAGE_COUNT - firstPage)
         }
     }
 }
@@ -358,48 +354,6 @@ private fun FocusPage(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun RechargePage(
-    selected: Set<Recharge>,
-    onToggle: (Recharge) -> Unit,
-    customItems: List<String>,
-    customOn: Set<String>,
-    onToggleCustom: (String) -> Unit,
-    onAddCustom: (String) -> Unit
-) {
-    Title("What helps you recharge?")
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Recharge.entries.forEach { r ->
-            IconChip(
-                label = r.label,
-                icon = r.icon,
-                selected = r in selected,
-                onClick = { onToggle(r) },
-                selectedColor = MaterialTheme.colorScheme.secondaryContainer,
-                onSelectedColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                raised = true
-            )
-        }
-        customItems.forEach { item ->
-            IconChip(
-                label = item,
-                icon = CustomRechargeIcon,
-                selected = item in customOn,
-                onClick = { onToggleCustom(item) },
-                selectedColor = MaterialTheme.colorScheme.secondaryContainer,
-                onSelectedColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                raised = true
-            )
-        }
-        AddOwnChip(onAdd = onAddCustom)
-    }
-}
-
 // ---------- small building blocks ----------
 
 @Composable
@@ -445,9 +399,9 @@ private fun StoryDot() {
 
 /** 4 dots; the current one is a wider orange pill. */
 @Composable
-private fun PageDots(current: Int) {
+private fun PageDots(current: Int, count: Int) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        repeat(PAGE_COUNT) { i ->
+        repeat(count) { i ->
             Box(
                 Modifier
                     .height(8.dp)

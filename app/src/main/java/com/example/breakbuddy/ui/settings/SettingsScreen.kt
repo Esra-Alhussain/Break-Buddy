@@ -28,16 +28,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.breakbuddy.data.FocusType
-import com.example.breakbuddy.data.Recharge
 import com.example.breakbuddy.data.UserSettings
-import com.example.breakbuddy.data.addCustomRecharge
-import com.example.breakbuddy.data.toggleCustomRecharge
-import com.example.breakbuddy.ui.components.AddOwnChip
-import com.example.breakbuddy.ui.components.CustomRechargeIcon
 import com.example.breakbuddy.ui.components.HoursStepper
 import com.example.breakbuddy.ui.components.IconChip
 import com.example.breakbuddy.ui.components.ShortTextField
 import com.example.breakbuddy.ui.components.SegmentedChoice
+import com.example.breakbuddy.ui.components.CareAreaCards
+import com.example.breakbuddy.ui.components.CareMissionPicker
 import com.example.breakbuddy.ui.components.icon
 import com.example.breakbuddy.ui.theme.BreakBuddyTheme
 
@@ -121,40 +118,14 @@ fun SettingsScreen(
             MochiSaysAboutFocus()
         }
 
-        // Card 3: recharge (several choices, mint)
+        // Card 3: Care Wheel (who you care for + missions), same pieces as the setup screens
         SettingsCard {
-            Text("What helps you recharge?", style = MaterialTheme.typography.titleMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Recharge.entries.forEach { r ->
-                    val isOn = r in settings.recharge
-                    IconChip(
-                        label = r.label,
-                        icon = r.icon,
-                        selected = isOn,
-                        onClick = {
-                            onChange(settings.copy(recharge = if (isOn) settings.recharge - r else settings.recharge + r))
-                        },
-                        selectedColor = MaterialTheme.colorScheme.secondaryContainer,
-                        onSelectedColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        unselectedColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    )
-                }
-                settings.customRecharge.forEach { item ->
-                    IconChip(
-                        label = item,
-                        icon = CustomRechargeIcon,
-                        selected = item in settings.customRechargeOn,
-                        onClick = { onChange(settings.toggleCustomRecharge(item)) },
-                        selectedColor = MaterialTheme.colorScheme.secondaryContainer,
-                        onSelectedColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        unselectedColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    )
-                }
-                AddOwnChip(
-                    onAdd = { onChange(settings.addCustomRecharge(it)) },
-                    unselectedColor = MaterialTheme.colorScheme.surfaceContainerLow
-                )
-            }
+            Text("Who do you care for?", style = MaterialTheme.typography.titleMedium)
+            CareAreaCards(care = settings.care, onChange = { onChange(settings.copy(care = it)) })
+        }
+        SettingsCard {
+            Text("Your Care Wheel missions", style = MaterialTheme.typography.titleMedium)
+            CareMissionPicker(care = settings.care, onChange = { onChange(settings.copy(care = it)) })
         }
 
         // Card 4: Mochi's voice (same setting as the 🔊 on Mochi's speech bubble)

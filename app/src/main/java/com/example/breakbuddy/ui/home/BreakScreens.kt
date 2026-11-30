@@ -250,7 +250,7 @@ private fun QuestCard(
 
 /** Small chip showing where the AI ran (hackathon requirement). */
 @Composable
-private fun SourceChip(source: AiSource) {
+fun SourceChip(source: AiSource) {
     val text = when (source) {
         AiSource.OnDevice -> "AI: on device"
         AiSource.Cloud -> "AI: cloud"
