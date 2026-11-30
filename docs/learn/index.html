@@ -420,14 +420,19 @@ const STEPS = [
     tip: "To animate the petal, the wheel is first drawn without this mission, then 0.35 s later with it. The wheel animates any change by itself, so the petal grows."
   },
   {
-    num: "CW7", short: "New onboarding", title: "Care Wheel 7 · 3-screen onboarding (NICE)", status: "next",
-    what: "(1) Mochi in a 25:00 ring with a draining battery. (2) Bamboo path 5 / 5 / 15 min with the battery refilling. (3) Care Wheel petals filling. Uses your real settings.",
+    num: "CW7", short: "New onboarding", title: "Care Wheel 7 · 3-screen onboarding (NICE)", status: "done", testNote: "done 15:45 · waiting for your phone test",
+    what: "(1) Mochi in a 25:00 ring with a draining battery. (2) Bamboo path 5 / 5 / 15 min with the battery refilling a bit, then fully. (3) Care Wheel petals filling. Uses your real settings. Then the setup: Your focus → Who do you care for → Fill your Care Wheel.",
     why: "New users understand the idea in three quick screens.",
     layers: ["Screens"],
-    preview: phone(`<div class="t">Fill your breaks with small care moments</div><div class="big">🌸</div><div class="s">…and watch your day bloom.</div>`)
+    before: phone(`<div class="t">Hi! I'm Mochi 👋</div><div class="big">🐼</div><div class="s">Let's work smart…</div><div class="t" style="margin-top:6px">Focus drains. Breaks refill.</div><div class="s">🐼 🔋 🍃</div>`),
+    after: phone(`<div class="ring" style="width:80px;height:80px;font-size:30px">🐼</div><div class="s"><b>25:00</b> 🔋</div><div class="s">Focus for 25 minutes while Mochi's energy drains with yours.</div><div class="s">━ 🍃5 ━ 🍃5 ━ 🌿15</div><div class="big" style="font-size:30px">🌸</div><div class="s">…watch your day bloom.</div>`),
+    files: [
+      ["ui/onboarding/OnboardingScreen.kt", "Three new looping intro screens (ring + battery, bamboo path, petals filling) replace Hi Mochi + Focus drains. The numbers come from your settings (25 or 45 min, 5 or 8, 15 or 20, every 2/3/4)."]
+    ],
+    tip: "Each intro is one looping clock t (0 → 1 over a few seconds). Everything on screen (ring, battery, Mochi's sleepiness, which leaf is lit) is worked out from t."
   },
   {
-    num: "CW8", short: "Bloom + tabs", title: "Care Wheel 8 · Day complete, Stats, Settings (NICE)", status: "later",
+    num: "CW8", short: "Bloom + tabs", title: "Care Wheel 8 · Day complete, Stats, Settings (NICE)", status: "next",
     what: "Day complete: a fully bloomed wheel with counts per area. Stats: the week's wheels + care moments per area. Settings: timers, goal, care areas and missions, voice. No repeated content between tabs.",
     why: "See your care add up over the week.",
     layers: ["Screens", "Storage"],
