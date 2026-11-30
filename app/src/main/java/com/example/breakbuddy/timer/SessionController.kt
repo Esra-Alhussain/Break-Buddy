@@ -3,6 +3,7 @@ package com.example.breakbuddy.timer
 import com.example.breakbuddy.ai.AiSource
 import com.example.breakbuddy.data.UserSettings
 import com.example.breakbuddy.session.DayPlan
+import com.example.breakbuddy.session.CarePlan
 import com.example.breakbuddy.session.Session
 import com.example.breakbuddy.session.SessionState
 import com.example.breakbuddy.session.Timer
@@ -106,6 +107,34 @@ object SessionController {
             onLog?.invoke(completed || done.isNotEmpty(), done) // counts if it ran to the end or you did something
             _picks.value = emptySet()
         }
+    }
+
+
+    // ---------- Care Wheel plan (which mission in which break) ----------
+
+    private val _carePlan = MutableStateFlow<CarePlan?>(null)
+    /** Today's Care Wheel plan (null = not made yet). */
+    val carePlan: StateFlow<CarePlan?> = _carePlan
+
+    private val _planning = MutableStateFlow(false)
+    /** true while Mochi's AI is planning the day. */
+    val planning: StateFlow<Boolean> = _planning
+
+    /** Saves the plan on the phone. Set by the app at start. */
+    var onCarePlanChanged: ((CarePlan) -> Unit)? = null
+
+    fun setPlanning(on: Boolean) { _planning.value = on }
+
+    /** A new or loaded plan. [save] = also write it to the phone. */
+    fun setCarePlan(plan: CarePlan, save: Boolean = true) {
+        _carePlan.value = plan
+        if (save) onCarePlanChanged?.invoke(plan)
+    }
+
+    /** Changes the plan (drag to reorder, swap, done) and saves it. */
+    fun updateCarePlan(change: (CarePlan) -> CarePlan) {
+        val p = _carePlan.value ?: return
+        setCarePlan(change(p))
     }
 
     // ---------- break quest ----------

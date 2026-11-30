@@ -71,6 +71,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.example.breakbuddy.R
 import com.example.breakbuddy.data.UserSettings
+import com.example.breakbuddy.data.CarePlanStore
+import com.example.breakbuddy.session.CarePlan
 import com.example.breakbuddy.ui.settings.SettingsScreen
 import com.example.breakbuddy.ui.theme.BreakBuddyTheme
 import com.example.breakbuddy.ui.theme.PeachSoft
@@ -127,6 +129,32 @@ fun BreakBuddyApp(settings: UserSettings, onSettingsChange: (UserSettings) -> Un
     }
     // Settings changed before starting? Make a fresh plan with the new numbers.
     LaunchedEffect(settings) { SessionController.usePlan(settings) }
+
+    // Care Wheel plan: load today's from the phone, or ask Mochi's AI to make one.
+    // Planned again when the breaks or missions change, but only before the day has started.
+    val planStore = remember { CarePlanStore(context) }
+    val appScope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        SessionController.onCarePlanChanged = { p -> appScope.launch { planStore.save(p) } }
+    }
+    val missions = settings.care.missions
+    LaunchedEffect(session.plan, missions) {
+        val s = SessionController.session.value
+        val key = CarePlan.keyFor(s.plan, missions)
+        val current = SessionController.carePlan.value ?: planStore.loadToday()
+        val started = s.state != SessionState.Ready || s.focusedMsDone > 0
+        if (current != null && (current.key == key || started)) {
+            SessionController.setCarePlan(current, save = false)
+            return@LaunchedEffect
+        }
+        SessionController.setPlanning(true)
+        try {
+            val (slots, source) = MochiAi.planDay(s.plan, missions)
+            SessionController.setCarePlan(CarePlan(slots, source = source.name, key = key))
+        } finally {
+            SessionController.setPlanning(false)
+        }
+    }
 
     // Mochi stays quiet when the voice is turned off and while the break countdown runs (phone flipped).
     val breakRunning = (session.state as? SessionState.Break)?.timer?.isRunning == true

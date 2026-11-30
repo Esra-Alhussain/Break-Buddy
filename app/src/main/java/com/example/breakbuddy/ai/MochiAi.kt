@@ -3,6 +3,11 @@ package com.example.breakbuddy.ai
 import android.util.Log
 import com.example.breakbuddy.data.CareArea
 import com.example.breakbuddy.data.CareSorter
+import com.example.breakbuddy.data.Mission
+import com.example.breakbuddy.session.BreakKind
+import com.example.breakbuddy.session.BreakSegment
+import com.example.breakbuddy.session.CarePlanner
+import com.example.breakbuddy.session.DayPlan
 import com.google.firebase.Firebase
 import com.google.firebase.ai.InferenceMode
 import com.google.firebase.ai.InferenceSource
@@ -196,6 +201,52 @@ object MochiAi {
         }
         return if (area != null && answer != null) area to answer.second
         else CareSorter.byKeywords(text) to AiSource.BuiltIn
+    }
+
+
+    /**
+     * Mochi plans the day: which mission goes in which break. Asks the hybrid model (on device first),
+     * then checks and fixes the answer with the built-in rules. If AI fails, the built-in planner decides.
+     */
+    suspend fun planDay(day: DayPlan, missions: List<Mission>): Pair<Map<Int, String>, AiSource> {
+        if (missions.isEmpty() || day.breaks.isEmpty()) return emptyMap<Int, String>() to AiSource.BuiltIn
+        val missionLines = missions.mapIndexed { i, m ->
+            "M${i + 1}: ${m.name} (${m.area.name.uppercase()}, ${m.minutes} min" +
+                (m.repeatEveryMinutes?.let { ", every $it min" } ?: "") + ")"
+        }
+        var minute = 0
+        val breakLines = mutableListOf<String>()
+        day.segments.forEach { seg ->
+            if (seg is BreakSegment) {
+                breakLines += "B${day.breaks.indexOf(seg) + 1}: at $minute min, ${if (seg.kind == BreakKind.Long) "LONG" else "short"} ${seg.minutes} min"
+            }
+            minute += seg.minutes
+        }
+        val prompt = """
+            You are Mochi, planning small care moments for the breaks of a focus day.
+            Missions:
+            ${missionLines.joinToString("\n")}
+            Breaks:
+            ${breakLines.joinToString("\n")}
+            Rules: give every break exactly one mission. A ME mission at least every 2 breaks.
+            A mission longer than a break only goes on a LONG break; LONG breaks get the longer missions.
+            Spread repeating missions out by their repeat time. Mix the areas. Never the same mission twice in a row.
+            Reply with only one line like: B1=M2, B2=M5, B3=M1
+        """.trimIndent()
+        val answer = askRaw(prompt, planModel, timeoutMs = 20_000L)
+        val proposed = answer?.first?.let { text ->
+            Regex("""B(\d+)\s*[=:]\s*M(\d+)""").findAll(text).mapNotNull { r ->
+                val b = day.breaks.getOrNull(r.groupValues[1].toInt() - 1) ?: return@mapNotNull null
+                val m = missions.getOrNull(r.groupValues[2].toInt() - 1) ?: return@mapNotNull null
+                b.afterFocus to m.id
+            }.toMap()
+        }.orEmpty()
+        // Count it as AI only if the AI placed at least half of the breaks.
+        return if (answer != null && proposed.size * 2 >= day.breaks.size) {
+            CarePlanner.repair(day, missions, proposed) to answer.second
+        } else {
+            CarePlanner.fallback(day, missions) to AiSource.BuiltIn
+        }
     }
 
     /** Asks the hybrid model and returns the whole raw answer + where it ran, or null on failure. */
