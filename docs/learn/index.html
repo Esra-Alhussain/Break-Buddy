@@ -343,14 +343,24 @@ const STEPS = [
     tip: "Your own missions are saved as simple text lines like \"custom_1|Home|Water the plants|home|5|\". Each | separates one piece of information."
   },
   {
-    num: "CW2", short: "Care setup", title: "Care Wheel 2 · Setup after onboarding (MUST)", status: "next",
+    num: "CW2", short: "Care setup", title: "Care Wheel 2 · Setup after onboarding (MUST)", status: "done", testNote: "done 14:34 · waiting for your phone test",
     what: "Your focus → \"Who do you care for today?\" (Me locked on) → \"Fill your Care Wheel\" (petals fill as you pick, 4 tiles per area, \"＋ Add your own\" sorted by Mochi's AI) → \"✨ Mochi, plan my day\". Replaces \"What helps you recharge?\".",
     why: "Mochi learns who you care for and what small things help.",
     layers: ["Screens", "Storage", "AI helper"],
-    preview: phone(`<div class="t">Fill your Care Wheel</div><div class="big">🌸</div><div class="card">Me: Drink water ✓ · Stretch ✓</div><div class="card">My pets: Feed ✓</div><div class="btn">✨ Mochi, plan my day</div>`)
+    before: phone(`<div class="t">What helps you recharge?</div><div class="chips"><span class="chip on">Move my body</span><span class="chip on">Fresh air</span><span class="chip">Tidy up</span><span class="chip">Pet time</span><span class="chip">+ Add your own</span></div><div class="btn">Let's start</div>`),
+    after: phone(`<div class="s" style="align-self:flex-end"><span class="ai">AI: on device</span></div><div class="t">Fill your Care Wheel</div><div class="big">🌸</div><div class="card" style="background:#F9D66B">Drink water · 1 min ✓</div><div class="card" style="background:#B8A4F5">Fresh water · 1 min · every 1 h ✓</div><div class="chip">＋ Add your own</div><div class="btn">✨ Mochi, plan my day</div>`),
+    files: [
+      ["ui/components/CareWheel.kt", "The flower: 4 petals drawn from the design's shapes. Each petal fills from the middle with a bouncy animation.", "new"],
+      ["ui/components/CareSetupParts.kt", "The 4 big \"who do you care for\" cards (Me locked), the mission tiles, \"Don't forget yourself 💛\", and \"＋ Add your own\" with the → area chip.", "new"],
+      ["ui/onboarding/OnboardingScreen.kt", "After Your focus: Who do you care for today? → Fill your Care Wheel → ✨ Mochi, plan my day. The old recharge page is gone."],
+      ["ui/settings/SettingsScreen.kt", "The recharge chips are replaced by the same care-area cards and mission tiles."],
+      ["ai/MochiAi.kt · data/Care.kt", "AI sorts what you type into an area (low temperature, one word answer). If it fails, a keyword list decides (\"cat\" → My pets)."],
+      ["MainActivity.kt", "If you already used the app before, you see just the 3 setup screens once."]
+    ],
+    tip: "The petals are the exact shapes from the design's SVG, drawn with Canvas. To fill a petal, we draw a growing circle and cut it to the petal shape (clipPath)."
   },
   {
-    num: "CW3", short: "AI day plan", title: "Care Wheel 3 · AI day plan (MUST)", status: "later",
+    num: "CW3", short: "AI day plan", title: "Care Wheel 3 · AI day plan (MUST)", status: "next",
     what: "Breaks = goal ÷ focus length (long break every N). Missions + break slots go to Firebase AI Logic (on device first, cloud fallback), which places missions in breaks: a Me mission at least every 2 breaks, repeats spread out, long missions on long breaks. A built-in planner if AI fails.",
     why: "Mochi plans a balanced day so you don't have to.",
     layers: ["Brain", "AI helper"],
