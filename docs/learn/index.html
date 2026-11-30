@@ -325,6 +325,63 @@ const STEPS = [
       ["LICENSE", "Apache License 2.0.", "new"]
     ],
     tip: "A README is the front door of a project: the first thing judges read. Short sections, what it does, how it works, how to run it."
+  },
+  // ---------- Care Wheel update (MUST CW1–CW6, NICE CW7–CW8) ----------
+  {
+    num: "CW1", short: "Care areas", title: "Care Wheel 1 · Care areas data (MUST)", status: "next",
+    what: "Four care areas: Me (yellow, always on), My people (coral), My home (sky blue), My pets (lavender). Each has missions (name, icon, minutes, optional \"every 1 h\"): 4 suggestions per area + your own. Saved on the phone.",
+    why: "Breaks become small care moments for you and the people, home and pets you love.",
+    layers: ["Storage"],
+    preview: phone(`<div class="t">💛 Me · 🧡 My people · 💙 My home · 💜 My pets</div><div class="card">💧 Drink water · 1 min</div><div class="card">🐾 Fresh water · 1 min · every 1 h</div>`)
+  },
+  {
+    num: "CW2", short: "Care setup", title: "Care Wheel 2 · Setup after onboarding (MUST)", status: "later",
+    what: "Your focus → \"Who do you care for today?\" (Me locked on) → \"Fill your Care Wheel\" (petals fill as you pick, 4 tiles per area, \"＋ Add your own\" sorted by Mochi's AI) → \"✨ Mochi, plan my day\". Replaces \"What helps you recharge?\".",
+    why: "Mochi learns who you care for and what small things help.",
+    layers: ["Screens", "Storage", "AI helper"],
+    preview: phone(`<div class="t">Fill your Care Wheel</div><div class="big">🌸</div><div class="card">Me: Drink water ✓ · Stretch ✓</div><div class="card">My pets: Feed ✓</div><div class="btn">✨ Mochi, plan my day</div>`)
+  },
+  {
+    num: "CW3", short: "AI day plan", title: "Care Wheel 3 · AI day plan (MUST)", status: "later",
+    what: "Breaks = goal ÷ focus length (long break every N). Missions + break slots go to Firebase AI Logic (on device first, cloud fallback), which places missions in breaks: a Me mission at least every 2 breaks, repeats spread out, long missions on long breaks. A built-in planner if AI fails.",
+    why: "Mochi plans a balanced day so you don't have to.",
+    layers: ["Brain", "AI helper"],
+    preview: phone(`<div class="s">AI: on device</div><div class="card">Break 1 · 🐾 Feed the cat</div><div class="card">Break 2 · 🍽️ Dishes</div><div class="card">Long break · 🧺 Laundry</div>`)
+  },
+  {
+    num: "CW4", short: "Today", title: "Care Wheel 4 · Today (Home) (MUST)", status: "later",
+    what: "Today's Care Wheel with Mochi on top, \"4h focus · 9 breaks · 2 long\", a timeline of focus bars + break cards in petal colors (drag ≡ to reorder, next break glows, done ✓), Start focus. In focus: \"Next: 🐾 Feed the cat · in 12 min\".",
+    why: "You see your whole day at a glance.",
+    layers: ["Screens"],
+    preview: phone(`<div class="t">Here's your day!</div><div class="s">4h focus · 9 breaks · 2 long</div><div class="card">10:25 · 🐾 Feed the cat · Next</div><div class="card">10:55 · 📞 Call mom ≡</div><div class="btn">Start focus</div>`, { tabs: 0 })
+  },
+  {
+    num: "CW5", short: "Break mission", title: "Care Wheel 5 · Break mission (MUST)", status: "later",
+    what: "The break shows the planned mission card with Done ✓ and Swap. Flip-to-rest stays.",
+    why: "One clear thing to do in each break.",
+    layers: ["Screens", "Brain"],
+    preview: phone(`<div class="t">Break time!</div><div class="card">My pets · Feed the cat</div><div class="btn">Done ✓</div><div class="s">Swap · Flip your phone to rest · 05:00</div>`, { bg: "#D8F5EA" })
+  },
+  {
+    num: "CW6", short: "Mission done", title: "Care Wheel 6 · Mission done (MUST)", status: "later",
+    what: "The petal fills with an animation, confetti, and Mochi says an area line (bubble + voice): \"Your body thanks you 🌿\", \"You took care of someone you love 💛\", \"Your home feels lighter ✨\", \"Your pet is happy 🐾\".",
+    why: "A small celebration makes caring feel good.",
+    layers: ["Screens", "AI helper"],
+    preview: phone(`<div class="big">🎉🌸</div><div class="t">My pets · +1</div><div class="card">Your pet is happy 🐾</div><div class="btn">Back to focus</div>`)
+  },
+  {
+    num: "CW7", short: "New onboarding", title: "Care Wheel 7 · 3-screen onboarding (NICE)", status: "later",
+    what: "(1) Mochi in a 25:00 ring with a draining battery. (2) Bamboo path 5 / 5 / 15 min with the battery refilling. (3) Care Wheel petals filling. Uses your real settings.",
+    why: "New users understand the idea in three quick screens.",
+    layers: ["Screens"],
+    preview: phone(`<div class="t">Fill your breaks with small care moments</div><div class="big">🌸</div><div class="s">…and watch your day bloom.</div>`)
+  },
+  {
+    num: "CW8", short: "Bloom + tabs", title: "Care Wheel 8 · Day complete, Stats, Settings (NICE)", status: "later",
+    what: "Day complete: a fully bloomed wheel with counts per area. Stats: the week's wheels + care moments per area. Settings: timers, goal, care areas and missions, voice. No repeated content between tabs.",
+    why: "See your care add up over the week.",
+    layers: ["Screens", "Storage"],
+    preview: phone(`<div class="t">Your week</div><div class="big">🌸🌸🌼🌸</div><div class="s">Me 12 · People 5 · Home 7 · Pets 9</div>`, { tabs: 1 })
   }
 ];
 

@@ -74,6 +74,21 @@ Design reference: images in /design (Stitch). Match them.
 
 Build order from now: 8 → 7 → 6 → 6b (animations) → 9 → 10. (Steps 6 and 7 are already built; after 8 we come back to them for fixes and phone testing.)
 
+## Care Wheel update (Nov 30) — designs in design/care-wheel/ (match them)
+Steps 1–10 are done. New steps, in order; test on phone, commit + push after each, mark done on the progress page.
+Stop new work at 6 p.m.
+MUST:
+- CW1 Care areas data: Me (yellow, always on), My people (coral), My home (sky blue), My pets (lavender). Missions: area, name, icon, minutes, optional repeat ("every 1 h"); 4 suggestions per area (as in setup_2 design) + user-added. Saved on the phone.
+- CW2 Setup after onboarding: "Your focus" → "Who do you care for today?" (Me locked on) → "Fill your Care Wheel" (flower on top, petals fill as missions are picked, 4 tiles per chosen area, "＋ Add your own" sorted into an area by AI with keyword fallback, "Don't forget yourself 💛" if Me is empty) → "✨ Mochi, plan my day". Replaces "What helps you recharge?" in onboarding and Settings.
+- CW3 AI day plan: breaks = goal ÷ focus length (long break every N). Missions + break slots → Firebase AI Logic (hybrid), structured answer assigning missions to breaks: a Me mission at least every 2 breaks, repeats spread out, long missions on long breaks. Deterministic fallback. "AI: on device / cloud" chip.
+- CW4 Today (Home): Care Wheel with Mochi on top, "4h focus · 9 breaks · 2 long", timeline (focus bars + break cards by petal color, drag ≡ to reorder, next break glowing, done ✓), "Start focus". Focus mode: compact "Next: 🐾 Feed the cat · in 12 min" card under the ring.
+- CW5 Break: planned mission card with "Done ✓" and "Swap". Keep flip-to-rest.
+- CW6 Mission done: petal fills (animation), confetti, Mochi area affirmation (bubble + voice): "Your body thanks you 🌿", "You took care of someone you love 💛", "Your home feels lighter ✨", "Your pet is happy 🐾".
+NICE (only if time is left):
+- CW7 Onboarding = 3 screens: 25:00 ring + draining battery; bamboo path 5/5/15 with refilling battery; Care Wheel petals filling. Real settings values.
+- CW8 Day complete: fully bloomed wheel + per-area counts. Stats: week's wheels + care moments per area. Settings: timers, goal, care areas and missions, voice. No duplicated content between tabs.
+Keep everything else working (timer, Mochi talks + voice, flip, background timer).
+
 ## Later (not for the hackathon build)
 - Optional anonymous feedback about what users add (typed focus / own recharge items).
 - App tracking: the user picks their work apps; focus time counts only while those apps are open (uses Usage access).
