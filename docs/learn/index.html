@@ -360,14 +360,23 @@ const STEPS = [
     tip: "The petals are the exact shapes from the design's SVG, drawn with Canvas. To fill a petal, we draw a growing circle and cut it to the petal shape (clipPath)."
   },
   {
-    num: "CW3", short: "AI day plan", title: "Care Wheel 3 · AI day plan (MUST)", status: "next",
+    num: "CW3", short: "AI day plan", title: "Care Wheel 3 · AI day plan (MUST)", status: "done", testNote: "done 14:38 · 5 new automatic tests pass · visible on phone with CW4",
     what: "Breaks = goal ÷ focus length (long break every N). Missions + break slots go to Firebase AI Logic (on device first, cloud fallback), which places missions in breaks: a Me mission at least every 2 breaks, repeats spread out, long missions on long breaks. A built-in planner if AI fails.",
     why: "Mochi plans a balanced day so you don't have to.",
-    layers: ["Brain", "AI helper"],
-    preview: phone(`<div class="s">AI: on device</div><div class="card">Break 1 · 🐾 Feed the cat</div><div class="card">Break 2 · 🍽️ Dishes</div><div class="card">Long break · 🧺 Laundry</div>`)
+    layers: ["Brain", "AI helper", "Storage"],
+    before: `<p class="later-note">Each break got a random AI quest from your recharge ideas. No plan for the day.</p>`,
+    after: `<div class="flow"><span>Missions M1…M7</span><em>+</em><span>Breaks B1…B9</span><em>→</em><span class="b">✨ AI (on device → cloud)</span><em>→</em><span>\"B1=M6, B2=M1, B3=M5…\"</span><em>→</em><span class="f">rules check ✓</span></div><p class="later-note" style="margin-top:10px">If the AI breaks a rule (Laundry on a 5-min break, two breaks without a Me mission) that break is fixed by the built-in planner. If the AI fails completely, the built-in planner makes the whole plan.</p>`,
+    files: [
+      ["session/CarePlan.kt", "Today's plan (break → mission), drag to reorder, swap, done; and the built-in planner with Mochi's rules.", "new"],
+      ["ai/MochiAi.kt", "planDay: sends missions + breaks to the hybrid model and reads its short answer like \"B1=M2, B2=M5\"."],
+      ["data/CarePlanStore.kt", "Saves today's plan on the phone; tomorrow starts fresh.", "new"],
+      ["timer/SessionController.kt · ui/BreakBuddyApp.kt", "Holds the plan for the whole app; loads it, or asks Mochi to plan again when breaks or missions change (before the day starts)."],
+      ["test/…/CarePlanTest.kt", "5 checks: every break filled, Me every 2 breaks, long missions on long breaks, AI answers repaired, drag reorder.", "new"]
+    ],
+    tip: "Small on-device models have a short answer limit, so we ask for a tiny code (\"B1=M2\") instead of long JSON. Then our own rules double-check it: AI suggests, code verifies."
   },
   {
-    num: "CW4", short: "Today", title: "Care Wheel 4 · Today (Home) (MUST)", status: "later",
+    num: "CW4", short: "Today", title: "Care Wheel 4 · Today (Home) (MUST)", status: "next",
     what: "Today's Care Wheel with Mochi on top, \"4h focus · 9 breaks · 2 long\", a timeline of focus bars + break cards in petal colors (drag ≡ to reorder, next break glows, done ✓), Start focus. In focus: \"Next: 🐾 Feed the cat · in 12 min\".",
     why: "You see your whole day at a glance.",
     layers: ["Screens"],
