@@ -222,7 +222,8 @@ object SessionController {
         val s = _session.value
         when (val st = s.state) {
             is SessionState.Focus -> set(s.copy(state = st.copy(timer = st.timer.nearEnd())))
-            is SessionState.Break -> set(s.copy(state = st.copy(timer = st.timer.nearEnd())))
+            // a break always runs out after the jump, even if the phone wasn't flipped yet
+            is SessionState.Break -> set(s.copy(state = st.copy(timer = st.timer.nearEnd().start(now))))
             else -> Unit
         }
     }

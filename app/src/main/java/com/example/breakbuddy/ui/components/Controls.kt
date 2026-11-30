@@ -218,7 +218,7 @@ fun HoursStepper(
             onChange(hours - 1)
         }
         Text(
-            text = "$hours hrs",
+            text = if (hours == 1) "1 hr" else "$hours hrs",
             style = textStyle,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,

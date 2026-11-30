@@ -73,10 +73,16 @@ fun DayCompleteScreen(
         ) {
             Text("🎉", fontSize = 40.sp, modifier = Modifier.scale(pop.value))
             Text(
-                "Day complete!",
+                "What a balanced day!",
                 style = MaterialTheme.typography.headlineLarge,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.scale(pop.value)
+            )
+            Text(
+                "You did your work and still cared for what matters.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
             )
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 MochiBubbleSlot(voiceOn, onToggleVoice)
@@ -95,7 +101,7 @@ fun DayCompleteScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    "You worked hard today. Time to rest and enjoy your evening!",
+                    "Time to rest and enjoy your evening 🌙",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                     textAlign = TextAlign.Center
